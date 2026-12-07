@@ -1,7 +1,7 @@
 # transfermarkt-soccer-value
 Servicio de predicción de depreciación de jugadores de fútbol: ELT, model versioning y despliegue de servicio con monitoreo
 
-
+```
 proyecto_final/
 ├── docker-compose.yml
 ├── .env.example
@@ -58,3 +58,4 @@ proyecto_final/
 ├── PSet1_pitch_<apellido_1>_<apellido_2>.pdf
 ├── PSet2_memo_<apellido_1>_<apellido_2>.pdf
 └── PSet3_memo_<apellido_1>_<apellido_2>.pdf
+```
