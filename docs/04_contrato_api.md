@@ -34,4 +34,4 @@ El Registry y su política versionada son la fuente de verdad de los umbrales. `
 
 ## Alcance validado
 
-Se verificó la carga y la inferencia individual de v1 y v2, la publicación de políticas, el rechazo histórico y el cambio de alias con rollback en el Registry aislado. Quedan pendientes la integración HTTP, la auditoría Snowflake y la prueba de promoción real con un candidato elegible.
+Se verificó por HTTP la carga de v1 y v2, el cambio de alias v1 → v2 → v1 y la recuperación de los umbrales con los artefactos originales en un Registry aislado. Las solicitudes individuales y por bloque produjeron las mismas decisiones y quedaron registradas en SQLite. También se confirmó que el ID devuelto en `/predecir` identifica la fila escrita por la API en `PREDICCIONES` de Snowflake. Queda pendiente la promoción de un candidato elegible en el flujo de reentrenamiento. [Evidencia de escritura](../development-notes/02_servicio_prediccion.md)
