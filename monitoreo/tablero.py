@@ -1,14 +1,77 @@
-"""Read the monitoring records from Snowflake and display the replay timeline."""
+"""Display service traffic and the monitoring history of replay campaigns."""
 
+from contextlib import closing
 from importlib import import_module
 import json
+import os
+from pathlib import Path
+import sqlite3
 
 import altair as alt
 import pandas as pd
-from snowflake.connector.errors import Error
+from snowflake.connector.errors import Error, ProgrammingError
 import streamlit as st
 
 replay = import_module('scripts.05_replay_snowflake')
+LIMITE_TRAFICO = 500
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def leer_trafico(backend):
+    if backend == 'sqlite':
+        ruta = Path(os.environ['SQLITE_PATH'])
+        if not ruta.is_file():
+            return []
+        with closing(sqlite3.connect(f'{ruta.as_uri()}?mode=ro', uri=True)) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='PREDICCIONES'").fetchone() is None:
+                return []
+            filas = db.execute("""SELECT salida FROM PREDICCIONES
+                WHERE COALESCE(json_extract(salida, '$.obt_snapshot'), '') NOT LIKE 'pset3:%'
+                ORDER BY fecha_utc DESC, id_prediccion DESC LIMIT ?""", (LIMITE_TRAFICO,)).fetchall()
+    else:
+        config = replay.settings(None)
+        config['SNOWFLAKE_DATABASE'] = config['SNOWFLAKE_DATABASE_PREDICTIONS'] or config['SNOWFLAKE_DATABASE']
+        tabla = replay.tabla_predicciones(config)
+        with replay.connect(config) as db, db.cursor() as c:
+            c.execute(f"""SELECT TO_JSON(SALIDA) FROM {tabla}
+                WHERE COALESCE(SALIDA:obt_snapshot::VARCHAR, '') NOT LIKE 'pset3:%'
+                ORDER BY FECHA_UTC DESC, ID_PREDICCION DESC LIMIT {LIMITE_TRAFICO}""")
+            filas = c.fetchall()
+    return [json.loads(salida) for (salida,) in filas]
+
+
+def mostrar_trafico(backend):
+    st.title('Predicciones del servicio')
+    st.caption(f'Últimas {LIMITE_TRAFICO} predicciones registradas en PREDICCIONES ({backend}).')
+    if st.button('Actualizar'):
+        leer_trafico.clear()
+    try:
+        filas = leer_trafico(backend)
+    except ProgrammingError as exc:
+        if exc.errno == 2003:
+            st.info('PREDICCIONES aún no está disponible. La API crea la tabla en la primera escritura si el rol tiene permiso.')
+        else:
+            st.error('No se pudo consultar PREDICCIONES. Revisa la conexión y los permisos de lectura.')
+        return
+    except (Error, sqlite3.Error, ValueError):
+        st.error('No se pudo consultar PREDICCIONES. Revisa la conexión y los permisos de lectura.')
+        return
+    if not filas:
+        st.info('Todavía no hay predicciones del servicio registradas.')
+        return
+    datos = pd.DataFrame(filas)
+    a, b, c, d = st.columns(4)
+    a.metric('Predicciones de la muestra', len(datos))
+    b.metric('Revisión prioritaria', f"{100 * datos['revision_prioritaria'].mean():.1f} %")
+    c.metric('Predicciones en respaldo', int(datos['respaldo'].sum()))
+    d.metric('Latencia interna p95', f"{datos['latencia_ms'].quantile(0.95):.1f} ms")
+    st.caption('La latencia se mide antes de guardar la predicción. La vista cuenta respuestas que quedaron registradas.')
+    st.dataframe(datos[[
+        'timestamp_utc', 'id_prediccion', 'PLAYER_ID', 'version_modelo', 'probabilidad', 'decision', 'latencia_ms',
+    ]].rename(columns={'timestamp_utc': 'Fecha UTC', 'id_prediccion': 'ID de predicción',
+                      'PLAYER_ID': 'ID de jugador', 'version_modelo': 'Versión',
+                      'probabilidad': 'Probabilidad', 'decision': 'Decisión', 'latencia_ms': 'Latencia (ms)'}),
+                 hide_index=True)
 
 
 @st.cache_data(ttl=60, show_spinner=False)
@@ -123,6 +186,10 @@ def mostrar(registros, reentrenamientos):
 
 def main():
     st.set_page_config(page_title='Monitoreo de depreciación', layout='wide')
+    backend = os.getenv('AUDIT_BACKEND')
+    if backend and st.sidebar.radio('Vista', ['Servicio', 'Campañas por lotes']) == 'Servicio':
+        mostrar_trafico(backend)
+        return
     try:
         registros, eventos = leer()
     except Error:
