@@ -1,6 +1,112 @@
 name: transfermarkt-pset4
 
 services:
+  kestra-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${K_POSTGRES_DB:-kestra}
+      POSTGRES_USER: ${K_POSTGRES_USER:-kestra}
+      POSTGRES_PASSWORD: ${K_POSTGRES_PASSWORD:-}
+    volumes:
+      - kestra_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  spark:
+    image: transfermarkt-kestra:1.3.37
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/workspace/project/spark/start-worker.sh"]
+    environment:
+      JAVA_HOME: /opt/java17
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-4}
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2g}
+    volumes:
+      - ./spark:/workspace/project/spark:ro
+    healthcheck:
+      test: ["CMD", "/opt/spark-venv/bin/python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://spark:8080/json', timeout=2)); assert any(w['state'] == 'ALIVE' for w in data['workers'])"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  kestra:
+    image: transfermarkt-kestra:1.3.37
+    build:
+      context: .
+      dockerfile: Dockerfile.kestra
+    command: ["server", "standalone"]
+    ports:
+      - "127.0.0.1:${KESTRA_PORT:-8080}:8080"
+    environment:
+      KESTRA_DB_NAME: ${K_POSTGRES_DB:-kestra}
+      KESTRA_DB_USER: ${K_POSTGRES_USER:-kestra}
+      KESTRA_DB_PASSWORD: ${K_POSTGRES_PASSWORD:-}
+      KESTRA_LOCAL_USER: ${K_USER:-}
+      KESTRA_LOCAL_PASSWORD: ${K_PASSWORD:-}
+      ENV_SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:-}
+      ENV_SNOWFLAKE_USER: ${SNOWFLAKE_USER:-}
+      ENV_SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD:-}
+      ENV_SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE:-}
+      ENV_SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
+      ENV_SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:-}
+      ENV_SNOWFLAKE_DATABASE_PREDICTIONS: ${SNOWFLAKE_DATABASE_PREDICTIONS:-${SNOWFLAKE_DATABASE:-}}
+      ENV_SNOWFLAKE_SCHEMA_PREDICTIONS: ${SNOWFLAKE_SCHEMA_PREDICTIONS:-${SNOWFLAKE_SCHEMA:-PUBLIC}}
+      ENV_SNOWFLAKE_BRONZE_SCHEMA: ${SNOWFLAKE_BRONZE_SCHEMA:-BRONZE}
+      ENV_SNOWFLAKE_SILVER_SCHEMA: ${SNOWFLAKE_SILVER_SCHEMA:-SILVER}
+      ENV_SNOWFLAKE_GOLD_SCHEMA: ${SNOWFLAKE_GOLD_SCHEMA:-GOLD}
+      ENV_REENTRENAR_ACTIVO: ${REENTRENAR_ACTIVO:-false}
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-2g}
+      SPARK_EXECUTOR_MEMORY: ${SPARK_EXECUTOR_MEMORY:-2g}
+      SPARK_CORES_MAX: ${SPARK_WORKER_CORES:-4}
+      KESTRA_CONFIGURATION: |
+        datasources:
+          postgres:
+            url: "jdbc:postgresql://kestra-db:5432/$${KESTRA_DB_NAME}"
+            driver-class-name: org.postgresql.Driver
+            username: "$${KESTRA_DB_USER}"
+            password: "$${KESTRA_DB_PASSWORD}"
+        kestra:
+          server:
+            basic-auth:
+              username: "$${KESTRA_LOCAL_USER}"
+              password: "$${KESTRA_LOCAL_PASSWORD}"
+          repository:
+            type: postgres
+          queue:
+            type: postgres
+          storage:
+            type: local
+            local:
+              base-path: /app/storage
+          tasks:
+            tmp-dir:
+              path: /tmp/kestra-wd-tmp
+          url: "http://localhost:${KESTRA_PORT:-8080}"
+    volumes:
+      - kestra_storage:/app/storage
+      - ./dbt:/workspace/project/dbt:ro
+      - ./spark:/workspace/project/spark:ro
+      - ./scripts:/workspace/project/scripts:ro
+      - ./monitoreo:/workspace/project/monitoreo:ro
+      - ./data/monitoreo:/workspace/project/data/monitoreo:ro
+      - ./api:/workspace/project/api:ro
+      - ./src:/workspace/project/src:ro
+      - ./data/reentrenamiento:/workspace/project/data/reentrenamiento:ro
+      - referencias_reentrenadas:/workspace/referencias
+    depends_on:
+      kestra-db:
+        condition: service_healthy
+      spark:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/opt/spark-venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      start_period: 45s
+      retries: 24
+
   mlflow:
     build:
       context: .
@@ -25,13 +131,16 @@ services:
       - mlflow_data:/mlflow
 
   api:
+    image: ${API_IMAGE:-transfermarkt-pset4-api}
     build:
-      context: ./api
+      context: .
+      dockerfile: api/Dockerfile
     depends_on:
       - mlflow
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
+      - .env.api.example
       - path: .env.api
         required: false
     environment:
@@ -39,6 +148,50 @@ services:
     volumes:
       - auditoria_api:/data
 
+  mlflow-demo:
+    profiles: [reentrenamiento-demo]
+    image: transfermarkt-pset4-mlflow
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    command: [mlflow, server, --host, 0.0.0.0, --port, "5000", --allowed-hosts, "mlflow-demo:5000,localhost:*,127.0.0.1:*", --backend-store-uri, sqlite:////mlflow/tracking.db, --serve-artifacts, --artifacts-destination, /mlflow/artifacts]
+    ports:
+      - "127.0.0.1:${MLFLOW_DEMO_PORT:-5002}:5000"
+    volumes:
+      - mlflow_demo_data:/mlflow
+
+  api-demo:
+    profiles: [reentrenamiento-demo]
+    image: ${API_IMAGE:-transfermarkt-pset4-api}
+    depends_on:
+      - mlflow-demo
+    env_file:
+      - .env.api.example
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow-demo:5000
+      AUDIT_BACKEND: snowflake
+      FORCE_FALLBACK: "false"
+    ports:
+      - "127.0.0.1:${API_DEMO_PORT:-8002}:8000"
+
+  tablero:
+    build:
+      context: .
+      dockerfile: Dockerfile.tablero
+    ports:
+      - "127.0.0.1:${TABLERO_PORT:-8501}:8501"
+    environment:
+      ENV_SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:-}
+      ENV_SNOWFLAKE_USER: ${SNOWFLAKE_USER:-}
+      ENV_SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD:-}
+      ENV_SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE:-}
+      ENV_SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
+      ENV_SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:-}
+
 volumes:
+  kestra_db_data:
+  kestra_storage:
   mlflow_data:
   auditoria_api:
+  mlflow_demo_data:
+  referencias_reentrenadas:

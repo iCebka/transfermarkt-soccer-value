@@ -3,4 +3,5 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ src/
+COPY api/__init__.py api/esquemas.py api/politica.py api/
 COPY scripts/ scripts/
