@@ -24,7 +24,7 @@ La suite carga el champion exportado, reproduce su métrica sobre el holdout, co
 
 ## Ingesta y simulación verificadas
 
-Kestra, dbt y Spark ya comparten el Compose con MLflow y la API. La ingesta en Snowflake publicó la OBT de 175 columnas y el CSV descargado pasó la comparación con las etapas 05 a 08 del PSet-3. Queda incorporar la adaptación de 06 a 08 al ciclo local cuando se trasladen sus scripts y notebooks. [Integración de la OBT](10_integracion_obt.md)
+Kestra, dbt y Spark comparten el Compose con MLflow y la API. La OBT de 175 columnas alimenta el comando local, que regenera el dataset y las particiones del PSet-3. Se ajustaron y registraron ambos finalistas en un MLflow aislado. [Integración de la OBT](10_integracion_obt.md)
 
 El punto 5 completó doce trimestres históricos y un lote con deriva inducida. Kestra leyó de Snowflake, llamó a la API y evaluó las cohortes con etiquetas maduras al cierre simulado. [Simulación de producción](05_simulacion_produccion.md)
 
@@ -40,8 +40,11 @@ El punto 9 incluye la comparación histórica de las tres estrategias, la carga 
 
 En una copia con los archivos candidatos a subir, pasaron 39 pruebas, Compose validó la configuración con `.env.example` y se construyó la imagen de la API. La copia quedó fuera de los datos, credenciales y volúmenes de trabajo. A partir del paquete procesado de la release del PSet-3 con su SHA-256 verificado, se generaron la referencia de 279.306 filas de entrenamiento y los doce lotes de replay, con 139.042 solicitudes y 63.083 etiquetas definitivas. [Cómo reproducir la verificación](../docs/reproducibilidad.md)
 
+El punto 7.3 quedó verificado con el push `afe1517` a `main`. CI pasó las 39 pruebas, GHCR publicó la imagen etiquetada con ese SHA y Compose sirvió una predicción del champion v1 con la imagen descargada. [Evidencia del despliegue](07_reentrenamiento.md#73-publicación-de-la-imagen)
+
 ## Trabajo pendiente
 
-1. Cuando los cambios lleguen a `main`, comprobar CI, la publicación por SHA en GHCR y el arranque de Compose con la imagen publicada. [Despliegue continuo](../docs/07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
-2. Integrar las etapas locales desde el CSV de una OBT nueva, incorporar los notebooks ejecutados y preparar los cinco CSV y los diagramas de entrega. Demostrar la trazabilidad desde una fila de `PREDICCIONES` hasta la corrida, la OBT de entrenamiento y sus fuentes Gold. Incorporar el pitch original al historial y contrastar las observaciones formales de entregas anteriores con los cambios. [Reproducción](../docs/reproducibilidad.md) · [Cambios](../docs/cambios.md)
-3. Preparar el memo técnico, la presentación y el video con los resultados del punto 9. El video pide mostrar el cambio de modelo tras la aprobación. La campaña realizada aporta evidencia de un rechazo por el criterio de promoción y el ensayo de rollback aporta evidencia del cambio de versión. Queda grabar un caso de promoción aceptada en un registro aislado. [Resultado de negocio](09_resultado_negocio.md) · [Demostración registrada](07_reentrenamiento.md#74-resultado-de-la-demostración)
+El registro de cambios contrasta los tres memos y el pitch original con la implementación actual. El recorrido local, los notebooks ejecutados, los cinco CSV y los diagramas están en el repositorio. [Ciclo integrado](../docs/10_ciclo_integrado.md) · [Cambios desde el pitch](../docs/cambios.md#pitch-del-pset-1)
+
+1. Incorporar las devoluciones formales al historial cuando estén disponibles.
+2. Preparar el memo técnico, la presentación y el video con los resultados del punto 9. El video pide mostrar el cambio de modelo tras la aprobación. La campaña realizada aporta evidencia de un rechazo por el criterio de promoción y el ensayo de rollback aporta evidencia del cambio de versión. Queda grabar un caso de promoción aceptada en un registro aislado. [Resultado de negocio](09_resultado_negocio.md) · [Demostración registrada](07_reentrenamiento.md#74-resultado-de-la-demostración)

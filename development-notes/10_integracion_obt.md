@@ -56,9 +56,40 @@ Usar el CSV ampliado como entrada del ciclo local. En 06, aplicar las máscaras 
 
 La prueba local ejecutó Spark 3.5.9 sobre el Gold archivado con corte al 12 de junio de 2026. La comparación encontró cero diferencias en las 655.694 filas de 04 y 05. Con el CSV ampliado como única entrada de datos, se reprodujeron las 655.605 filas de 06, las 243 columnas de 07 con tolerancia absoluta y relativa de `1e-12` y las 68 columnas de 08 con igualdad exacta de los valores leídos. Al escribir los conteos con el formato histórico, el CSV 08 obtuvo el SHA-256 original `6194c733714b67272391f60b03bbaea19dbc6f1b65299cdccdac9e853e15ebd0`. El cargador aceptó el archivo con los manifiestos originales de entrenamiento y validación. El entrenamiento tiene 279.306 observaciones.
 
-## Pendiente de integración
+## Preparación integrada
 
-Incorporar los cambios de 06 y 07 y la escritura de 08 cuando se trasladen los scripts y notebooks del PSet-3. El validador admite el diccionario versionado `outputs/csvs/08_diccionario_seleccion.csv` cuando falta `docs/08_decisiones_columnas.csv`. Usa el backend de cadenas de pandas `python` para reproducir las operaciones de 07. [Validador de paridad](../spark/validate_pset3_integration.py)
+**Observación**
+
+El validador original calculaba las transformaciones al mismo tiempo que abría los CSV históricos. Podía demostrar la paridad, pero todavía faltaba una salida de producción que se generara sin esos archivos de referencia.
+
+**Decisión**
+
+Compartir las transformaciones entre el validador y el comando local. El dataset se escribe antes de comparar el protocolo con la referencia. El comando arranca o reutiliza una ejecución de Kestra, o acepta el CSV local. Permite detenerse tras la preparación, retomar el entrenamiento y solicitar la campaña usando los flujos operativos. [Comando y ejemplos](../docs/10_ciclo_integrado.md)
+
+**Justificación**
+
+La OBT descargada de Kestra y una nueva OBT generada en Spark desde los siete Gold archivados dieron el mismo SHA-256 de entrada. Cada una produjo 655.605 filas tras excluir 89 valoraciones. Coincidieron los hashes del dataset 08, del manifiesto de split y del manifiesto CV. Con 279.306 filas de entrenamiento y 63.083 de holdout, el Random Forest y HGB recién ajustados dieron ROC-AUC de `0,7771141219955162` y `0,7759054029370898`, respectivamente. El champion exportado obtuvo el mismo resultado que el Random Forest recién ajustado. [Resultados de los modelos](../outputs/csvs/10_modelos_regenerados.csv)
+
+En un Kestra temporal, el orquestador lanzó un flujo de prueba, descargó un CSV de 1.200 filas y recuperó el mismo ID al repetir el comando. El ensayo del dataset completo registró los dos finalistas en un MLflow aislado. Preparó 139.042 solicitudes y 63.083 etiquetas definitivas para el replay sin escribir en las tablas de la campaña. [Lotes preparados](../outputs/csvs/10_lotes_regenerados.csv)
+
+### Arranque completo desde el repositorio
+
+El comando anterior empezaba con Kestra, la API y el registro ya configurados. `10_end_to_end.py` arranca un proyecto Compose aislado, importa los flujos y restaura los dos registros antes de iniciar la ingesta y el ciclo local. La API sirve el champion congelado y los finalistas recién ajustados se registran para evaluación. Si la OBT cambia, el replay del champion conserva su dataset de referencia. La campaña conceptual usa el registro de demostración y deja la decisión de promoción en Kestra. [Ruta principal del README](../README.md#ejecutar-el-proyecto-completo) · [Orquestador](../scripts/10_end_to_end.py)
+
+La prueba aislada levantó Compose, restauró ambos registros, importó los cinco flujos y descargó la OBT de 655.694 filas entregada por un flujo de prueba de Kestra. A partir del CSV se reprodujo el dataset y se registraron los dos finalistas. La prueba del coordinador verificó 12 lotes históricos, uno con deriva de datos y siete conceptuales hasta 2025Q1, además de la recuperación de la decisión. Queda ejecutar el comando completo contra una base nueva de trabajo en Snowflake.
+
+## Trazabilidad de una predicción
+
+La fila `00079492-4b0c-4940-933e-7de54eaaec17` de `PREDICCIONES` corresponde a v1 y a la corrida `f988a574d9204765bbd1e7432ac5810f`. Su `obt_snapshot` incluye el SHA-256 del dataset 08 del replay. El manifiesto de la prueba del champion confirma que ese mismo dataset y ese split se usaron en el entrenamiento original. La OBT ampliada que lo regeneró tiene SHA-256 `b89402c73d2fd9e3d2cb76f1020139a95d1283ab68a1d025e2343980afcdd7cb`. El manifiesto de origen identifica la ejecución de Kestra y los siete Gold archivados con cuyos CSV se volvió a generar la OBT. [Referencia del champion](../tests/fixtures/referencia.json) · [Origen de la OBT](../config/obt_pset3_origen.json) · [Predicciones exportadas](../docs/predicciones.csv.gz)
+
+En nuevas corridas el manifiesto documenta el instante de Snowflake que Spark usa al leer Gold. Se comprobó una lectura de Gold en ese instante con Time Travel. El registro del modelo incluye los hashes del CSV y el protocolo junto a las referencias de origen. [Implementación de Spark](../spark/obt_player_valuation.py)
+
+## Secuencia de trabajo
+
+1. Integramos la ingesta, las capas de datos y la OBT ampliada de Spark.
+2. Reutilizamos las etapas 06 a 08 y verificamos el dataset y las particiones a partir del CSV.
+3. Ajustamos y registramos ambos finalistas en el registro temporal y comprobamos la descarga y reanudación de Kestra.
+4. Consultamos la predicción histórica, exportamos la evidencia de las dos campañas y ejecutamos los siete notebooks.
 
 ## Prueba del Compose integrado
 
@@ -69,3 +100,13 @@ En la ejecución local `246VxufILSNtUqOMdMwMKB`, Kestra recibió respuesta de `/
 ## Ingesta en Snowflake
 
 Kestra completó la ejecución `62MWDJNA8d2cP1lBEzbcS7` con el `.env` local. Snowflake confirmó 12 tablas Bronze marcadas con el ID de esa ejecución. dbt completó 97 tareas de Silver y 69 de Gold sin errores. `OBT_PLAYER_VALUATION` tiene 655.694 claves jugador-fecha únicas, 175 columnas y corte al 12 de junio de 2026. Se descargó el CSV ampliado desde Kestra y el validador reprodujo las etapas 05 a 08 del PSet-3 dentro de la tolerancia documentada. El CSV quedó en `data/processed/ingesta_62MWDJNA8d2cP1lBEzbcS7/05_dataset_base.csv`.
+
+## Arranque del servicio
+
+**Observación.** Reproducir la entrega implica ejecutar ingesta, entrenamiento y replay. Para consultar una valoración alcanza con cargar el champion y registrar la respuesta.
+
+**Decisión.** Añadimos un arranque de Compose para la API, MLflow, Kestra y Streamlit. El registro y el SQLite viven en volúmenes propios del servicio. Streamlit lee el mismo destino de auditoría que la API.
+
+**Justificación.** Así las predicciones que se envían durante una sesión se pueden consultar con su versión, decisión y latencia. Las ejecuciones de Kestra permanecen disponibles para el trabajo por lotes.
+
+Restauramos el snapshot del PSet-3 y verificamos que la API cargara `champion` v1, con `run_id` `f988a574d9204765bbd1e7432ac5810f`. Kestra mostró cinco flujos y cero ejecuciones. En un SQLite temporal, la ficha del README devolvió HTTP 200 y apareció en Streamlit. Otra ficha con la marca de replay quedó fuera de la vista de servicio.

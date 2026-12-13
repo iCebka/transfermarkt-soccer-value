@@ -73,7 +73,17 @@ Desde el repositorio, con los manifiestos, resultados y predicciones archivados 
 
 ## 7.3 Publicación de la imagen
 
-`cd.yml` publica la imagen en GHCR con el SHA exacto de un push exitoso de CI a `main`. Se comprobó localmente que Compose acepta esa referencia mediante `API_IMAGE`. La primera publicación y el arranque desde GHCR quedan pendientes del push del equipo. [Workflow](../.github/workflows/cd.yml) · [Arranque con la imagen publicada](../docs/07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
+**Observación**
+
+El push a `main` del commit `afe1517d8699eafae94575e899fbaeaae7ca38741d8ed68bb217150a0800fe3a` construyó la API y pasó las 39 pruebas. CD publicó la imagen de ese commit en GHCR. El digest que anunció el workflow coincidió con el del registro y el de la imagen que ejecutó Compose, `sha256:785e3f0a76377605e504f7568d476b1216c54598be26199ddf5948b4aa6498d8`. El manifiesto se pudo consultar sin credenciales de Docker y contiene una imagen ejecutable `linux/amd64`. [CI en main](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49148084703) · [Publicación en GHCR](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49148349771)
+
+**Decisión**
+
+Desplegar la etiqueta por SHA mediante `API_IMAGE` y arrancar la API con `--no-build`. Para comprobar este despliegue se restauró el snapshot de MLflow en un proyecto Compose temporal y se configuró SQLite para la auditoría. [Comandos de arranque](../docs/07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
+
+**Justificación**
+
+Se comprobó la etiqueta OCI de revisión dentro del contenedor. Cuando `/salud` indicó que el modelo estaba listo, `/modelo` devolvió `champion` v1 con la corrida `f988a574d9204765bbd1e7432ac5810f`. Una predicción válida devolvió `0,3147077332` y recomendó priorizar la revisión. Se recuperó la fila `f2b29c56-776a-43ad-be26-87eef59077e1` de `PREDICCIONES` en SQLite con esa misma versión y corrida. Una entrada vacía devolvió HTTP 422.
 
 ## 7.4 Resultado de la demostración
 
