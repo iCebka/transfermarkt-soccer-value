@@ -1,0 +1,36 @@
+services:
+  kestra:
+    ports: !override ["127.0.0.1::8080"]
+    environment:
+      ENV_REENTRENAR_ACTIVO: "false"
+      JAVA_OPTS: "${PSET4_KESTRA_JAVA_OPTS:--Xmx1536m}"
+    volumes:
+      - ${PSET4_E2E_MONITOREO:?}:/workspace/project/data/monitoreo:ro
+      - ${PSET4_E2E_ENTRENAMIENTO:?}:/workspace/project/data/reentrenamiento:ro
+
+  mlflow:
+    image: ${PSET4_E2E_PROJECT:?}-mlflow
+    ports: !override ["127.0.0.1::5000"]
+
+  mlflow-demo:
+    image: ${PSET4_E2E_PROJECT:?}-mlflow
+    ports: !override ["127.0.0.1::5000"]
+
+  api:
+    image: ${PSET4_E2E_PROJECT:?}-api
+    ports: !override ["127.0.0.1::8000"]
+    env_file: !override [.env.api.example]
+    environment:
+      AUDIT_BACKEND: snowflake
+      MODEL_NAME: transfermarkt-depreciacion-modelo
+      FORCE_FALLBACK: "false"
+
+  api-demo:
+    image: ${PSET4_E2E_PROJECT:?}-api
+    ports: !override ["127.0.0.1::8000"]
+    environment:
+      MODEL_NAME: transfermarkt-depreciacion-modelo
+
+  tablero:
+    image: ${PSET4_E2E_PROJECT:?}-tablero
+    ports: !override ["127.0.0.1::8501"]

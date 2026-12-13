@@ -1,0 +1,21 @@
+services:
+  kestra:
+    environment:
+      JAVA_OPTS: "${PSET4_KESTRA_JAVA_OPTS:--Xmx1536m}"
+
+  api:
+    env_file: !override [.env.api.example]
+    environment:
+      MODEL_NAME: transfermarkt-depreciacion-modelo
+      FORCE_FALLBACK: "false"
+      AUDIT_BACKEND: ${AUDIT_BACKEND:-sqlite}
+      SQLITE_PATH: /data/demo.db
+
+  tablero:
+    environment:
+      AUDIT_BACKEND: ${AUDIT_BACKEND:-sqlite}
+      SQLITE_PATH: /data/demo.db
+      ENV_SNOWFLAKE_DATABASE_PREDICTIONS: ${SNOWFLAKE_DATABASE_PREDICTIONS:-${SNOWFLAKE_DATABASE:-}}
+      ENV_SNOWFLAKE_SCHEMA_PREDICTIONS: ${SNOWFLAKE_SCHEMA_PREDICTIONS:-${SNOWFLAKE_SCHEMA:-PUBLIC}}
+    volumes:
+      - auditoria_api:/data:ro

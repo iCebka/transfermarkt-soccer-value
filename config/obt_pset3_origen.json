@@ -1,0 +1,18 @@
+{
+  "ejecucion_kestra": "62MWDJNA8d2cP1lBEzbcS7",
+  "corte_datos": "2026-06-12",
+  "sha256_obt": "b89402c73d2fd9e3d2cb76f1020139a95d1283ab68a1d025e2343980afcdd7cb",
+  "gold": {
+    "tipo": "csv_de_referencia",
+    "release": "https://github.com/iCebka/pset-3/tree/pset3-v1.0.0/data/gold",
+    "tablas": {
+      "fact_player_valuation": "b3063f6e8da0319ec20b9b59f2ede22de5ca3bab9232cc8150a3879f32f20dbe",
+      "dim_player": "71d8c32042251aa545e40d0ccb927f512fd93bccc92f75078e963d9017e0ae74",
+      "dim_competition": "103ca7320ec665683127ea7d80ab9e0b1a595495aeaf30280bcebc6ab5707b2b",
+      "dim_club": "d4f692ba00b5e3fc783920925436fed1dd8688704f3010bc5b04acf02291f12a",
+      "fact_player_match": "02e2725757854ea5640133536f5a4ccdf1f461bba4d70a072f24b5cf8861762b",
+      "fact_match_event": "6c96e53b3eec4b45d4b825cdd36ec262e8031753b102d0ef732029e35495e262",
+      "fact_transfer": "0ca9e197995aa1d01c89656a95ebeadeb61c04d581b3d3dfc8765647f988977c"
+    }
+  }
+}
