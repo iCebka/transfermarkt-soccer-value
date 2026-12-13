@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "run_id": "f988a574d9204765bbd1e7432ac5810f",
+  "metric": "test_roc_auc",
+  "value": 0.7771141219955162,
+  "absolute_tolerance": 1e-06,
+  "rows": 63083,
+  "dataset_sha256": "6194c733714b67272391f60b03bbaea19dbc6f1b65299cdccdac9e853e15ebd0",
+  "split_sha256": "538d2f7dc1c6b27377f1e3f313bcac756f481408fcc056b84a94341ed111cfb1",
+  "model_archive_sha256": "5ef4d2a4977c8ba123dd7888f8df405c2c50a3b52a8067d8992d84508536bcb1",
+  "holdout_sha256": "66271dafac1e54546b379d418e6ce82cd16215f2b0b827088a7cc05caf1b29ea"
+}
