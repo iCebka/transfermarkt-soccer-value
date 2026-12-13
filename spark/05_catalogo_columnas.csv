@@ -1,0 +1,136 @@
+bloque,fuente,columna,descripcion
+04,04_dataset_objetivo.csv,PLAYER_ID,Identificador del jugador (clave; no predictor por defecto).
+04,04_dataset_objetivo.csv,VALUATION_DATE,Fecha base (clave; no predictor directo).
+04,04_dataset_objetivo.csv,VALUATION_DATE_KEY,Clave de calendario; auxiliar.
+04,04_dataset_objetivo.csv,CLUB_ID,Club asociado a valoración Gold; no implica plantilla contractual verificada.
+04,04_dataset_objetivo.csv,COMPETITION_ID,Competición asociada en Gold.
+04,04_dataset_objetivo.csv,MARKET_VALUE_IN_EUR,Valor actual exacto positivo.
+04,04_dataset_objetivo.csv,FECHA_OBJETIVO,Fecha nominal a 12 meses; auditoría.
+04,04_dataset_objetivo.csv,FUT_FECHA,Última valoración futura dentro de ±90 días; solo auditoría.
+04,04_dataset_objetivo.csv,FUT_VALOR_EUR,Valor futuro elegido; solo auditoría.
+04,04_dataset_objetivo.csv,ESTADO_VENTANA,Estado de observabilidad; solo auditoría.
+04,04_dataset_objetivo.csv,ESTADO_ETIQUETA,Estado de etiqueta; solo auditoría.
+04,04_dataset_objetivo.csv,TARGET_CAIDA30_12M,Etiqueta 0/1/NULL; las inmaduras con candidata son provisionales.
+04,04_dataset_objetivo.csv,FECHA_MADUREZ,Cierre de ventana futura; solo auditoría.
+04,04_dataset_objetivo.csv,FUT_DESV_DIAS,Desviación de fecha futura respecto al horizonte; solo auditoría.
+A,dim_player,DATE_OF_BIRTH,Fecha de nacimiento; auxiliar.
+A,dim_player,EDAD,"(t − nacimiento) / 365,2425 días, sin filtrar edades."
+A,dim_player,HEIGHT_IN_CM,"Altura original, incluidos atípicos."
+A,dim_player,FOOT,Pie dominante original.
+A,dim_player,POSITION,Posición general original.
+A,dim_player,SUB_POSITION,Subposición original.
+A,dim_player,COUNTRY_OF_CITIZENSHIP,Ciudadanía registrada.
+A,dim_player,COUNTRY_OF_BIRTH,País de nacimiento registrado.
+B.1,fact_player_valuation,VALOR_ANTERIOR_EUR,Valor de la valoración inmediatamente anterior a t.
+B.1,fact_player_valuation,FECHA_VALOR_ANTERIOR,Fecha de la valoración inmediatamente anterior.
+B.1,fact_player_valuation,VALOR_PREVIO_6M_EUR,"Valor más cercano a t − 6 meses calendario, ±90 días, estrictamente anterior a t."
+B.1,fact_player_valuation,FECHA_VALOR_PREVIO_6M,Fecha exacta de esa valoración; empate hacia fecha anterior.
+B.1,fact_player_valuation,VALOR_PREVIO_12M_EUR,"Valor más cercano a t − 12 meses calendario, ±90 días, estrictamente anterior a t."
+B.1,fact_player_valuation,FECHA_VALOR_PREVIO_12M,Fecha exacta de esa valoración; empate hacia fecha anterior.
+B.1,fact_player_valuation,VALOR_PREVIO_18M_EUR,"Valor más cercano a t − 18 meses calendario, ±90 días, estrictamente anterior a t."
+B.1,fact_player_valuation,FECHA_VALOR_PREVIO_18M,Fecha exacta de esa valoración; empate hacia fecha anterior.
+B.2,fact_player_valuation,VALOR_PICO_HISTORICO_EUR,Máximo observado hasta t inclusive.
+B.2,fact_player_valuation,FECHA_PICO_HISTORICO,Última fecha de alcance del máximo hasta t.
+B.2,fact_player_valuation,FECHA_PRIMERA_VALORACION,Primera valoración observada hasta t.
+B.2,fact_player_valuation,N_VALORACIONES_HIST,Conteo histórico hasta t inclusive.
+B.2,fact_player_valuation,N_VALORACIONES_180D,"Conteo de valoraciones estrictamente anteriores en [t−180d,t)."
+B.2,fact_player_valuation,N_VALORACIONES_365D,"Conteo de valoraciones estrictamente anteriores en [t−365d,t)."
+B.2,fact_player_valuation,N_VALORACIONES_730D,"Conteo de valoraciones estrictamente anteriores en [t−730d,t)."
+B.2,fact_player_valuation,FECHA_ULT_CAMBIO_VALOR,"Último cambio respecto a valoración anterior, hasta t inclusive; NULL si nunca se observa cambio."
+B.2,fact_player_valuation,CLUB_ID_ANTERIOR,Club de la valoración inmediatamente anterior.
+C.1,fact_player_match,PARTIDOS_REGISTRADOS_180D,"Número de apariciones registradas (incluye cero minutos) en [t−180d,t)."
+C.1,fact_player_match,PARTIDOS_JUGADOS_180D,"Apariciones con minutos positivos en [t−180d,t)."
+C.1,fact_player_match,MINUTOS_180D,"Suma de minutos conocidos en [t−180d,t)."
+C.1,fact_player_match,GOLES_180D,"Suma de goles conocidos en [t−180d,t)."
+C.1,fact_player_match,ASISTENCIAS_180D,"Suma de asistencias conocidas en [t−180d,t)."
+C.1,fact_player_match,TITULARIDADES_180D,"Conteo de titularidades conocidas verdaderas en [t−180d,t)."
+C.1,fact_player_match,CAPITANIAS_180D,"Conteo de capitanías conocidas verdaderas en [t−180d,t)."
+C.1,fact_player_match,AMARILLAS_180D,"Suma de tarjetas amarillas conocidas en [t−180d,t)."
+C.1,fact_player_match,ROJAS_180D,"Suma de tarjetas rojas conocidas en [t−180d,t)."
+C.1,fact_player_match,VICTORIAS_180D,"Victorias registradas en partidos con minutos positivos en [t−180d,t)."
+C.2,fact_player_match + dim_competition,MINUTOS_LIGA_180D,"Minutos registrados en ligas domésticas, [t−180d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_LIGA_180D,"Partidos con minutos positivos en ligas domésticas, [t−180d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match + dim_competition,MINUTOS_COPA_DOMESTICA_180D,"Minutos registrados en copas y supercopas domésticas, [t−180d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_COPA_DOMESTICA_180D,"Partidos con minutos positivos en copas y supercopas domésticas, [t−180d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match + dim_competition,MINUTOS_INTERNACIONAL_180D,"Minutos registrados en competiciones internacionales de clubes identificables, [t−180d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_INTERNACIONAL_180D,"Partidos con minutos positivos en competiciones internacionales de clubes identificables, [t−180d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match + dim_competition,MINUTOS_SELECCION_180D,"Minutos registrados en competiciones de selecciones identificables, [t−180d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_SELECCION_180D,"Partidos con minutos positivos en competiciones de selecciones identificables, [t−180d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match,MINUTOS_180D_ANTERIORES,"Suma de minutos conocidos en [t−360d,t−180d)."
+C.2,fact_player_match,PARTIDOS_180D_ANTERIORES,"Apariciones con minutos positivos en [t−360d,t−180d)."
+C.1,fact_player_match,PARTIDOS_REGISTRADOS_365D,"Número de apariciones registradas (incluye cero minutos) en [t−365d,t)."
+C.1,fact_player_match,PARTIDOS_JUGADOS_365D,"Apariciones con minutos positivos en [t−365d,t)."
+C.1,fact_player_match,MINUTOS_365D,"Suma de minutos conocidos en [t−365d,t)."
+C.1,fact_player_match,GOLES_365D,"Suma de goles conocidos en [t−365d,t)."
+C.1,fact_player_match,ASISTENCIAS_365D,"Suma de asistencias conocidas en [t−365d,t)."
+C.1,fact_player_match,TITULARIDADES_365D,"Conteo de titularidades conocidas verdaderas en [t−365d,t)."
+C.1,fact_player_match,CAPITANIAS_365D,"Conteo de capitanías conocidas verdaderas en [t−365d,t)."
+C.1,fact_player_match,AMARILLAS_365D,"Suma de tarjetas amarillas conocidas en [t−365d,t)."
+C.1,fact_player_match,ROJAS_365D,"Suma de tarjetas rojas conocidas en [t−365d,t)."
+C.1,fact_player_match,VICTORIAS_365D,"Victorias registradas en partidos con minutos positivos en [t−365d,t)."
+C.2,fact_player_match + dim_competition,MINUTOS_LIGA_365D,"Minutos registrados en ligas domésticas, [t−365d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_LIGA_365D,"Partidos con minutos positivos en ligas domésticas, [t−365d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match + dim_competition,MINUTOS_COPA_DOMESTICA_365D,"Minutos registrados en copas y supercopas domésticas, [t−365d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_COPA_DOMESTICA_365D,"Partidos con minutos positivos en copas y supercopas domésticas, [t−365d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match + dim_competition,MINUTOS_INTERNACIONAL_365D,"Minutos registrados en competiciones internacionales de clubes identificables, [t−365d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_INTERNACIONAL_365D,"Partidos con minutos positivos en competiciones internacionales de clubes identificables, [t−365d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match + dim_competition,MINUTOS_SELECCION_365D,"Minutos registrados en competiciones de selecciones identificables, [t−365d,t)."
+C.2,fact_player_match + dim_competition,PARTIDOS_SELECCION_365D,"Partidos con minutos positivos en competiciones de selecciones identificables, [t−365d,t); conteo entre registros con competición identificada."
+C.2,fact_player_match,MINUTOS_365D_ANTERIORES,"Suma de minutos conocidos en [t−730d,t−365d)."
+C.2,fact_player_match,PARTIDOS_365D_ANTERIORES,"Apariciones con minutos positivos en [t−730d,t−365d)."
+C.2,fact_player_match,PARTIDOS_JUGADOS_HIST,Partidos registrados con minutos positivos antes de t.
+C.2,fact_player_match,MINUTOS_HIST,Minutos registrados antes de t.
+C.2,fact_player_match,FECHA_ULT_PARTIDO,"Última aparición con minutos positivos, antes de t."
+C.2,fact_player_match,FECHA_PRIMER_PARTIDO,"Primera aparición con minutos positivos, antes de t; NULL si ninguna."
+D,fact_match_event,N_EVENTOS_365D,"Eventos distintos asociados al jugador (actor, entrante, asistente), últimos 365 días."
+D,fact_match_event,N_PARTIDOS_CON_EVENTOS_365D,"GAME_ID distintos con eventos asociados al jugador, últimos 365 días."
+D,fact_match_event,SUST_SALIDA_365D,"Sustituciones donde PLAYER_ID es el jugador, últimos 365 días."
+D,fact_match_event,SUST_LESION_365D,"Salidas con motivo Injury, últimos 365 días."
+D,fact_match_event,SUST_TACTICA_365D,"Salidas con motivo Tactical, últimos 365 días."
+D,fact_match_event,SUST_DESCANSO_365D,"Salidas con motivo Resting, últimos 365 días."
+D,fact_match_event,N_SUST_MOTIVO_CONOCIDO_365D,"Salidas con motivo explícito distinto de Not reported/NULL, últimos 365 días."
+D,fact_match_event,SUST_LESION_180D,"Salidas con motivo Injury, últimos 180 días."
+D,fact_match_event,SUST_LESION_730D,"Salidas con motivo Injury, últimos 730 días."
+D,fact_match_event,SUST_ENTRADA_365D,"Sustituciones donde PLAYER_IN_ID es el jugador, últimos 365 días."
+D,fact_match_event,FECHA_ULT_SUST_LESION,Última salida con motivo Injury antes de t.
+E.1,fact_transfer,N_TRANSFER_HIST,Número de movimientos registrados antes de t.
+E.1,fact_transfer,N_TRANSFER_180D,"Movimientos en [t−180d,t)."
+E.1,fact_transfer,N_TRANSFER_365D,"Movimientos en [t−365d,t)."
+E.1,fact_transfer,N_TRANSFER_730D,"Movimientos en [t−730d,t)."
+E.1,fact_transfer,N_TRANSFER_PAGADAS_HIST,Movimientos históricos con fee > 0.
+E.1,fact_transfer,N_TRANSFER_SIN_COSTO_HIST,Movimientos históricos con fee = 0.
+E.1,fact_transfer,N_TRANSFER_FEE_CONOCIDO_HIST,Movimientos históricos con fee no nulo.
+E.1,fact_transfer,N_CLUBES_DESTINO_HIST,Identificadores distintos de destino en movimientos históricos.
+E.2,fact_transfer,FECHA_ULT_TRANSFER,Última fecha de transferencia estrictamente anterior a t.
+E.2,fact_transfer,ULT_TRANSFER_FEE,Importe de la última operación si es inequívoca; conserva cero y NULL.
+E.2,fact_transfer,ULT_TRANSFER_VALOR_EUR,Valor asociado a la última operación inequívoca; no es nueva valoración independiente.
+E.2,fact_transfer,ULT_TRANSFER_FROM_CLUB_ID,Origen de la última operación inequívoca.
+E.2,fact_transfer,ULT_TRANSFER_TO_CLUB_ID,Destino de la última operación inequívoca.
+E.3,fact_transfer,MAX_TRANSFER_FEE_HIST,Máximo importe conocido anterior a t.
+E.3,fact_transfer,SUM_TRANSFER_FEE_HIST,Suma de importes conocidos anterior a t.
+E.3,fact_transfer,SUM_TRANSFER_FEE_730D,"Suma de importes conocidos en [t−730d,t)."
+E.3,fact_transfer,N_TRANSFER_FEE_CONOCIDO_730D,"Número de movimientos con fee conocido en [t−730d,t)."
+F.1,dim_competition,PAIS_COMPETICION,País asociado a COMPETITION_ID.
+F.1,dim_competition,TIPO_COMPETICION,TYPE original.
+F.1,dim_competition,SUBTIPO_COMPETICION,SUB_TYPE original.
+F.1,dim_competition,CONFEDERACION,Confederación original.
+F.2,fact_player_valuation,CLUB_VALOR_MEDIO_EUR,"Media de una última valoración por otro jugador de la misma club, edad ≤365 días, hasta t."
+F.2,fact_player_valuation,CLUB_VALOR_MEDIANO_EUR,Mediana de esa población de club.
+F.2,fact_player_valuation,CLUB_N_JUGADORES_VALORADOS,Número de otros jugadores incluidos en ese contexto de club.
+F.2,fact_player_valuation,LIGA_VALOR_MEDIO_EUR,"Media de una última valoración por otro jugador de la misma competición, edad ≤365 días, hasta t."
+F.2,fact_player_valuation,LIGA_VALOR_MEDIANO_EUR,Mediana de esa población de competición.
+F.2,fact_player_valuation,LIGA_N_JUGADORES_VALORADOS,Número de otros jugadores incluidos en ese contexto de competición.
+F.3,fact_player_match,CLUB_PARTIDOS_365D,"Partidos distintos del club asociado, [t−365d,t), deduplicados GAME_ID/CLUB_ID."
+F.3,fact_player_match,CLUB_VICTORIAS_365D,Victorias del club registrado en esos partidos.
+F.3,fact_player_match,MINUTOS_CON_CLUB_ACTUAL_365D,"Minutos registrados del jugador con CLUB_ID de la valoración, últimos 365 días."
+F.3,fact_player_match,PARTIDOS_CON_CLUB_ACTUAL_365D,"Partidos con minutos positivos del jugador con ese CLUB_ID, últimos 365 días."
+F.4/F.5,fact_transfer,CLUB_N_ENTRADAS_365D,"Movimientos registrados hacia el club en [t−365d,t)."
+F.4/F.5,fact_transfer,CLUB_GASTO_CONOCIDO_365D,"Suma de fees de entradas conocidos, últimos 365 días."
+F.4/F.5,fact_transfer,CLUB_MAX_GASTO_365D,"Máximo fee individual conocido de entrada, últimos 365 días."
+F.4/F.5,fact_transfer,CLUB_N_FEE_ENTRADA_CONOCIDO_365D,"Entradas con fee no nulo, últimos 365 días."
+F.4/F.5,fact_transfer,CLUB_N_SALIDAS_365D,"Movimientos registrados desde el club en [t−365d,t)."
+F.4/F.5,fact_transfer,CLUB_INGRESO_CONOCIDO_365D,"Suma de fees de salidas conocidos, últimos 365 días."
+F.4/F.5,fact_transfer,CLUB_MAX_INGRESO_365D,"Máximo fee individual conocido de salida, últimos 365 días."
+F.4/F.5,fact_transfer,CLUB_N_FEE_SALIDA_CONOCIDO_365D,"Salidas con fee no nulo, últimos 365 días."
+G,VALUATION_DATE,MES_VALORACION,Mes calendario de la valoración (1–12).
+G,VALUATION_DATE,ANIO_VALORACION,Año calendario; inicialmente para EDA y auditoría.
