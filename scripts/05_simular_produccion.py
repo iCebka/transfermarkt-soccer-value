@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from api.politica import evaluar_decision
 from src.baselines import regla
 from src.pipeline import entradas
 from src.seleccion import columnas_X, CATEGORICAS, NUMERICAS_COMPLETAS, YA_LISTAS
@@ -68,9 +69,9 @@ def scores(model, d):
 
 
 def actions(p, v, info):
-    s = p * v
-    require(np.isfinite(s).all(), 'Nonfinite economic score')
-    return p >= info['probability_threshold'], s, s >= info['economic_threshold_eur']
+    clase, score, revisar = evaluar_decision(p, v, info['probability_threshold'], info['economic_threshold_eur'])
+    require(np.isfinite(score).all(), 'Nonfinite economic score')
+    return clase, score, revisar
 
 
 def check_individual(model, d, p, info):

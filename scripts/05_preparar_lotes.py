@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from api.esquemas import Jugador
 from src.seleccion import columnas_X, NUMERICAS_COMPLETAS, YA_LISTAS, CATEGORICAS
 from src.config import OBJETIVO
 
@@ -71,6 +72,12 @@ def write_requests(d, path):
     # Preserve full floating-point precision and encode missing values as JSON null.
     rows = d[INPUTS].copy()
     rows['VALUATION_DATE'] = rows.VALUATION_DATE.dt.strftime('%Y-%m-%d')
+    esquema = Jugador.model_json_schema()['properties']
+    for campo in INPUTS:
+        tipos = esquema[campo].get('anyOf', [esquema[campo]])
+        if any(tipo.get('type') == 'integer' for tipo in tipos):
+            require(rows[campo].dropna().mod(1).eq(0).all(), f'Noninteger value in {campo}')
+            rows[campo] = rows[campo].astype('Int64')
     rows = rows.astype(object).where(rows.notna(), None)
     with path.open('w', encoding='utf-8') as f:
         for values in rows.itertuples(index=False, name=None):

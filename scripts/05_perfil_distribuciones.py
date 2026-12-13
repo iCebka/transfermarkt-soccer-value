@@ -3,8 +3,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from monitoreo.deriva import counts, fit_bins, numeric, psi
 
 KEY = ['PLAYER_ID', 'VALUATION_DATE']
 V = 'MARKET_VALUE_IN_EUR'
@@ -19,61 +23,6 @@ def require(ok, message):
 def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
-
-
-def numeric(s):
-    a = pd.to_numeric(s, errors='raise').to_numpy(dtype=float, na_value=np.nan)
-    require(not np.isinf(a).any(), f'Infinite values: {s.name}')
-    return a
-
-
-def fit_bins(s, categorical):
-    if categorical:
-        counts = s.dropna().astype(str).value_counts()
-        # Pool rare categories; retain a distinct unseen category.
-        seen = sorted(counts.index.tolist())
-        frequent = sorted(counts[counts / len(s) >= .005].index.tolist())
-        return dict(kind='categorical', seen=seen, frequent=frequent,
-                    labels=['missing', 'other_seen', 'unseen'] + ['value:' + c for c in frequent])
-    a = numeric(s)
-    nz = a[np.isfinite(a) & (a != 0)]
-    if len(nz):
-        cuts = np.unique(np.quantile(nz, np.arange(1, 10)/10)).tolist()
-    else:
-        cuts = []
-    unique = np.unique(nz)
-    if len(unique) <= 10:
-        values = unique.tolist()
-        return dict(kind='discrete', values=values,
-                    labels=['missing', 'zero', 'other_nonzero'] + [f'value:{v}' for v in values])
-    return dict(kind='numeric', cuts=cuts,
-                labels=['missing', 'zero'] + [f'nonzero_bin_{i}' for i in range(len(cuts)+1)])
-
-
-def counts(s, spec):
-    if spec['kind'] == 'categorical':
-        valid = s.notna().to_numpy(); code = np.zeros(len(s), dtype=int)
-        values = s[valid].astype(str)
-        mapping = {c: i+3 for i,c in enumerate(spec['frequent'])}
-        mapped = values.map(mapping)
-        code[valid] = np.where(mapped.notna(), mapped.fillna(0), np.where(values.isin(spec['seen']), 1, 2)).astype(int)
-    else:
-        a = numeric(s); code = np.zeros(len(a), dtype=int)
-        code[a == 0] = 1; nz = np.isfinite(a) & (a != 0)
-        if spec['kind'] == 'discrete':
-            mapping = {v: i+3 for i,v in enumerate(spec['values'])}
-            code[nz] = pd.Series(a[nz]).map(mapping).fillna(2).astype(int).to_numpy()
-        else:
-            code[nz] = 2 + np.searchsorted(spec['cuts'], a[nz], side='right')
-    return np.bincount(code, minlength=len(spec['labels']))
-
-
-def psi(a, b):
-    # Fixed symmetric floor and renormalization (independent of sample size).
-    require(a.sum()>0 and b.sum()>0, 'Empty PSI population')
-    p = np.maximum(a/a.sum(), 1e-4); p /= p.sum()
-    q = np.maximum(b/b.sum(), 1e-4); q /= q.sum()
-    return float(np.sum((q-p)*np.log(q/p)))
 
 
 def describe(s):

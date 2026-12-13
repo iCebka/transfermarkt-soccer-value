@@ -3,11 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 archive="$(realpath "${1:-mlflow/snapshot.tar.gz}")"
+service="${2:-mlflow}"
+[[ "$service" == mlflow || "$service" == mlflow-demo ]] || exit 1
 (cd "$(dirname "$archive")" && sha256sum -c "$(basename "$archive").sha256")
 # Explicitly compare the digest to the named archive (not just any manifest entry).
 [[ $(sha256sum "$archive" | cut -d' ' -f1) == $(awk 'NR==1 {print $1}' "$archive.sha256") ]] || exit 1
-cid=$(docker compose ps -a -q mlflow)
-if [[ -z "$cid" ]]; then docker compose create --build mlflow; cid=$(docker compose ps -a -q mlflow); fi
+cid=$(docker compose ps -a -q "$service")
+if [[ -z "$cid" ]]; then docker compose create --build "$service"; cid=$(docker compose ps -a -q "$service"); fi
 [[ -n "$cid" && $(docker inspect -f '{{.State.Running}}' "$cid") == false ]] || { echo 'MLflow must be stopped. Use a fresh volume.' >&2; exit 1; }
 [[ $(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/mlflow"}}{{.Type}}{{end}}{{end}}' "$cid") == volume ]] || { echo 'Expected named volume at /mlflow.' >&2; exit 1; }
 image=$(docker inspect -f '{{.Image}}' "$cid")

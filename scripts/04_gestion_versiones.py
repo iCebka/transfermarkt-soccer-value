@@ -8,14 +8,14 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-NAME = 'transfermarkt-depreciacion-modelo'
-TAG = 'pset4.individual_policy_v1'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from api.politica import ALIAS, NOMBRE_MODELO as NAME, evaluar_decision, leer_politica
+
 PREVIOUS = 'previous_champion'
 INITIAL_CUTOFF = {
     'f988a574d9204765bbd1e7432ac5810f': '2023-07-01',
     '0f21c335969841cf806fe58bd502b658': '2023-07-01',
 }
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def require(ok, message):
@@ -31,21 +31,15 @@ def digest(path):
 def model_info(client, version):
     version = str(version)
     mv = client.get_model_version(NAME, version)
-    require(mv.status == 'READY', f'Version {version} is not ready')
-    raw = mv.tags.get(TAG)
-    require(raw is not None, f'Version {version} has no individual policy')
-    p = json.loads(raw)
-    require(p['model_name'] == NAME and str(p['model_version']) == version
-            and p['run_id'] == mv.run_id and p['schema_version'] == 1
-            and p['comparison'] == '>=' and p['economic_score'] == 'p * MARKET_VALUE_IN_EUR',
-            'Policy identity mismatch')
-    t, s, sd = (float(p[k]) for k in ('probability_threshold', 'economic_threshold_eur', 'cv_reduction_sd'))
-    require(all(map(math.isfinite, (t, s, sd))) and 0 <= t <= 1 and s >= 0 and sd >= 0,
-            'Invalid policy thresholds')
+    require(str(mv.version) == version, 'Unexpected Registry version')
+    politica, datos = leer_politica(mv, NAME)
+    require(politica.cv_reduction_sd is not None, 'Missing CV margin in individual policy')
     cutoff = INITIAL_CUTOFF.get(mv.run_id, mv.tags.get('pset4.training_cutoff'))
-    return dict(version=version, run_id=mv.run_id, policy_hash=hashlib.sha256(raw.encode()).hexdigest(),
-                probability_threshold=t, economic_threshold_eur=s, cv_reduction_sd=sd,
-                training_cutoff=cutoff, feature_set=mv.tags.get('feature_set'), policy=p)
+    return dict(version=version, run_id=mv.run_id, policy_hash=politica.policy_hash,
+                probability_threshold=politica.probability_threshold,
+                economic_threshold_eur=politica.economic_threshold_eur,
+                cv_reduction_sd=politica.cv_reduction_sd, training_cutoff=cutoff,
+                feature_set=mv.tags.get('feature_set'), policy=datos)
 
 
 def by_alias(client, alias):
@@ -57,7 +51,7 @@ def identity(info):
 
 
 def pair(client):
-    c, h = (by_alias(client, alias) for alias in ('champion', 'challenger'))
+    c, h = (by_alias(client, alias) for alias in (ALIAS, 'challenger'))
     require(c['version'] != h['version'], 'Register a distinct challenger before comparison')
     return c, h
 
@@ -154,7 +148,8 @@ def compare(client, uri, path, start, end, as_of):
         model = mlflow.sklearn.load_model(f'models:/{NAME}/{info["version"]}')
         p = model.predict_proba(entradas(d, 'CORE'))[:, list(model.classes_).index(1)]
         require(np.isfinite(p).all() and ((p >= 0) & (p <= 1)).all(), 'Invalid probabilities')
-        m = evaluar_alertas(y, (p*v >= info['economic_threshold_eur']).astype(int), v, f)
+        _, _, revisar = evaluar_decision(p, v, info['probability_threshold'], info['economic_threshold_eur'])
+        m = evaluar_alertas(y, revisar.astype(int), v, f)
         metrics[role] = dict(alerts=m['n_alertas'], loss=m['perdida_valor_no_alertada_eur'],
                              roc_auc=evaluar_scores(y, p)['roc_auc'] if len(np.unique(y)) == 2 else None)
     require(all(identity(x) == identity(z) for x, z in zip((c, h), pair(client))), 'Aliases or policies changed')
@@ -194,7 +189,7 @@ def move(client, args, old, new, operation, evidence=None):
     args.audit.parent.mkdir(parents=True, exist_ok=True)
     with args.audit.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        require(identity(by_alias(client, 'champion')) == identity(old), 'Champion changed; abort')
+        require(identity(by_alias(client, ALIAS)) == identity(old), 'Champion changed; abort')
         require(identity(model_info(client, new['version'])) == identity(new), 'Target policy changed; abort')
         if operation == 'rollback':
             require(identity(by_alias(client, PREVIOUS)) == identity(new), 'Rollback pointer changed; abort')
@@ -204,8 +199,8 @@ def move(client, args, old, new, operation, evidence=None):
         if operation != 'rollback':
             client.set_registered_model_alias(NAME, PREVIOUS, old['version'])
             require(identity(by_alias(client, PREVIOUS)) == identity(old), 'Rollback pointer verification failed')
-        client.set_registered_model_alias(NAME, 'champion', new['version'])
-        require(identity(by_alias(client, 'champion')) == identity(new), 'Champion verification failed')
+        client.set_registered_model_alias(NAME, ALIAS, new['version'])
+        require(identity(by_alias(client, ALIAS)) == identity(new), 'Champion verification failed')
         audit(args.audit, dict(event, state='applied'))
     print(f'Champion: {old["version"]} -> {new["version"]}')
 
@@ -271,7 +266,7 @@ def main():
             move(client, args, c, h, 'promote', sha)
     else:
         require(args.actor.strip() and args.reason.strip(), 'Actor and reason are required')
-        c = by_alias(client, 'champion')
+        c = by_alias(client, ALIAS)
         require(c['version'] == args.expected_current, 'Unexpected current champion')
         h = by_alias(client, PREVIOUS if args.command == 'rollback' else 'challenger')
         require(h['version'] == args.to, 'Unexpected target version')

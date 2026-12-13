@@ -4,12 +4,14 @@ import csv
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 
-NAME = 'transfermarkt-depreciacion-modelo'
-TAG = 'pset4.individual_policy_v1'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from api.politica import ALIAS, FORMULA, NOMBRE_MODELO as NAME, TAG, validar_umbral
+
 EXPECTED = {
-    '1': ('champion', 'random_forest_CORE_023_sin_balanceo', 'f988a574d9204765bbd1e7432ac5810f'),
+    '1': (ALIAS, 'random_forest_CORE_023_sin_balanceo', 'f988a574d9204765bbd1e7432ac5810f'),
     '2': ('challenger', 'hgb_CORE_default', '0f21c335969841cf806fe58bd502b658'),
 }
 
@@ -24,7 +26,7 @@ def prepare(client, path, evidence):
     policy = json.loads(raw)
     require(policy['model_name'] == NAME and policy['schema_version'] == 1, 'Invalid policy identity')
     require(policy['calibration'] == 'OOF 2018-2021' and policy['comparison'] == '>=' and
-            policy['economic_score'] == 'p * MARKET_VALUE_IN_EUR', 'Unexpected policy definition')
+            policy['economic_score'] == FORMULA, 'Unexpected policy definition')
     require(set(policy['versions']) == set(EXPECTED), 'Unexpected versions')
     with evidence.open(newline='') as f:
         rows = list(csv.DictReader(f))
@@ -33,8 +35,9 @@ def prepare(client, path, evidence):
     for version, (alias, model_id, run_id) in EXPECTED.items():
         settings = policy['versions'][version]
         require(settings['model_id'] == model_id, 'Model ID mismatch')
-        p, s, sd = (float(settings[k]) for k in ('probability_threshold', 'economic_threshold_eur', 'cv_reduction_sd'))
-        require(all(map(math.isfinite, (p, s, sd))) and 0 <= p <= 1 and s >= 0 and sd >= 0, 'Invalid thresholds')
+        p = validar_umbral(settings['probability_threshold'], 1)
+        s = validar_umbral(settings['economic_threshold_eur'])
+        sd = validar_umbral(settings['cv_reduction_sd'])
         current = client.get_model_version(NAME, version)
         require(current.status == 'READY' and current.run_id == run_id and
                 current.tags.get('finalista_id') == model_id, 'Registry identity mismatch')
