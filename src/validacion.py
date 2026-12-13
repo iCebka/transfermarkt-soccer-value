@@ -26,16 +26,18 @@ def leer_datos(path=ARCHIVO, **kwargs):
     return pd.read_csv(path, parse_dates=["VALUATION_DATE", "FECHA_MADUREZ"], low_memory=False, **kwargs)
 
 
-def construir_manifiestos(d):
+def construir_manifiestos(d, *, corte=CORTE, snapshot=SNAPSHOT):
+    if not pd.Timestamp(f"{max(ANIOS_CV) + 1}-01-01") <= corte <= snapshot:
+        raise ValueError("El corte debe dejar completos los pliegues y preceder al cierre del snapshot")
     t, m = d.VALUATION_DATE, d.FECHA_MADUREZ
     if d[CLAVES].isna().any().any() or d.duplicated(CLAVES).any():
         raise ValueError("Claves ausentes o duplicadas")
     if not m.eq(t + pd.DateOffset(months=12) + pd.Timedelta(days=90)).all():
         raise ValueError("Maduración inconsistente con H12 ±90")
     madura = d.ESTADO_ETIQUETA.eq("etiquetada")
-    if (madura & (m.gt(SNAPSHOT) | d[OBJETIVO].isna())).any():
+    if (madura & (m.gt(snapshot) | d[OBJETIVO].isna())).any():
         raise ValueError("Etiqueta madura inválida")
-    rol = np.select([t.lt(INICIO), ~madura, t.lt(CORTE) & m.lt(CORTE), t.ge(CORTE)],
+    rol = np.select([t.lt(INICIO), ~madura, t.lt(corte) & m.lt(corte), t.ge(corte)],
                     ["pre_2014", "no_definitiva", "train", "test"], default="purga")
     split = d[CLAVES].copy()
     split["split"] = rol
@@ -47,21 +49,30 @@ def construir_manifiestos(d):
     return split.reset_index(drop=True), cv.reset_index(drop=True)
 
 
-def guardar_manifiestos(d, path=ARCHIVO):
-    split, cv = construir_manifiestos(d)
-    split.to_csv(SPLIT, index=False)
-    cv.to_csv(CV, index=False)
-    PROTOCOLO.write_text(json.dumps({"inicio": str(INICIO.date()), "corte": str(CORTE.date()), "snapshot": str(SNAPSHOT.date()), "anios_cv": ANIOS_CV, "semilla": SEMILLA, "sha256_dataset": sha256(path), "sha256_split": sha256(SPLIT), "sha256_cv": sha256(CV)}, indent=2)+"\n")
+def guardar_manifiestos(d, path=ARCHIVO, *, directorio=PROCESADOS, corte=CORTE, snapshot=SNAPSHOT):
+    split, cv = construir_manifiestos(d, corte=corte, snapshot=snapshot)
+    archivo_split = directorio / SPLIT.name
+    archivo_cv = directorio / CV.name
+    split.to_csv(archivo_split, index=False)
+    cv.to_csv(archivo_cv, index=False)
+    protocolo = {
+        "inicio": str(INICIO.date()), "corte": str(corte.date()), "snapshot": str(snapshot.date()),
+        "anios_cv": ANIOS_CV, "semilla": SEMILLA, "sha256_dataset": sha256(path),
+        "sha256_split": sha256(archivo_split), "sha256_cv": sha256(archivo_cv),
+    }
+    (directorio / PROTOCOLO.name).write_text(json.dumps(protocolo, indent=2) + "\n", encoding="utf-8")
     return split, cv
 
 
-def leer_manifiestos(d, path=ARCHIVO):
-    p = json.loads(PROTOCOLO.read_text())
-    for file, key in [(path, "sha256_dataset"), (SPLIT, "sha256_split"), (CV, "sha256_cv")]:
+def leer_manifiestos(d, path=ARCHIVO, *, directorio=PROCESADOS):
+    archivo_split = directorio / SPLIT.name
+    archivo_cv = directorio / CV.name
+    p = json.loads((directorio / PROTOCOLO.name).read_text(encoding="utf-8"))
+    for file, key in [(path, "sha256_dataset"), (archivo_split, "sha256_split"), (archivo_cv, "sha256_cv")]:
         if sha256(file) != p[key]:
             raise ValueError(f"Hash no coincide: {file}")
-    s = pd.read_csv(SPLIT, parse_dates=["VALUATION_DATE"])
-    c = pd.read_csv(CV, parse_dates=["VALUATION_DATE"])
+    s = pd.read_csv(archivo_split, parse_dates=["VALUATION_DATE"])
+    c = pd.read_csv(archivo_cv, parse_dates=["VALUATION_DATE"])
     if not s[CLAVES].equals(d[CLAVES].reset_index(drop=True)) or not c[CLAVES].equals(d.loc[s.split.eq("train").to_numpy(), CLAVES].reset_index(drop=True)):
         raise ValueError("Manifiestos desalineados")
     return s, c
