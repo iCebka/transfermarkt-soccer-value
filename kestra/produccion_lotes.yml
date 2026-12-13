@@ -1,0 +1,77 @@
+id: produccion_lotes
+namespace: company.team
+concurrency:
+  limit: 1
+  behavior: QUEUE
+
+inputs:
+  - id: campana
+    type: STRING
+  - id: lote
+    type: STRING
+  - id: escenario
+    type: SELECT
+    values: [historico, deriva_datos, deriva_concepto]
+    defaults: historico
+  - id: version
+    type: INT
+  - id: run_id
+    type: STRING
+
+tasks:
+  - id: simular_trimestre
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    retry:
+      type: constant
+      interval: PT15S
+      maxAttempts: 2
+    env:
+      REPLAY_CAMPANA: "{{ inputs.campana }}"
+      REPLAY_LOTE: "{{ inputs.lote }}"
+      REPLAY_ESCENARIO: "{{ inputs.escenario }}"
+      REPLAY_VERSION: "{{ inputs.version }}"
+      REPLAY_RUN_ID: "{{ inputs.run_id }}"
+      REPLAY_API: "{{ inputs.escenario == 'deriva_concepto' ? 'http://api-demo:8000' : 'http://api:8000' }}"
+    commands:
+      - >-
+        /opt/dbt-venv/bin/python /workspace/project/scripts/05_replay_snowflake.py lote
+        --campana "$REPLAY_CAMPANA" --lote "$REPLAY_LOTE" --escenario "$REPLAY_ESCENARIO"
+        --version "$REPLAY_VERSION" --run-id "$REPLAY_RUN_ID" --api "$REPLAY_API"
+    outputFiles:
+      - resumen.json
+
+  - id: monitorear_trimestre
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: company.team
+    flowId: monitoreo
+    wait: true
+    transmitFailed: true
+    inputs:
+      campana: "{{ inputs.campana }}"
+      lote: "{{ inputs.lote }}"
+      escenario: "{{ inputs.escenario }}"
+      version: "{{ inputs.version }}"
+      run_id: "{{ inputs.run_id }}"
+
+errors:
+  - id: monitorear_fallo
+    type: io.kestra.plugin.core.flow.Subflow
+    runIf: "{{ (outputs.simular_trimestre.outputFiles['resumen.json'] ?? '') is empty }}"
+    namespace: company.team
+    flowId: monitoreo
+    wait: true
+    transmitFailed: false
+    inputs:
+      campana: "{{ inputs.campana }}"
+      lote: "{{ inputs.lote }}"
+      escenario: "{{ inputs.escenario }}"
+      version: "{{ inputs.version }}"
+      run_id: "{{ inputs.run_id }}"
+      estado_lote: FAILED
+
+outputs:
+  - id: resumen
+    type: FILE
+    value: '{{ outputs.simular_trimestre.outputFiles["resumen.json"] }}'

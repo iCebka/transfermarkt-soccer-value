@@ -1,0 +1,86 @@
+id: backfill_football_it1
+namespace: company.team
+description: Replace a date range in selected Bronze assets and rebuild the downstream layers.
+
+inputs:
+
+  - id: assets
+    type: MULTISELECT
+    values:
+      - competitions
+      - clubs
+      - players
+      - games
+      - appearances
+      - player_valuations
+      - transfers
+      - club_games
+      - game_events
+      - game_lineups
+      - countries
+      - national_teams
+
+    defaults:
+      - competitions
+      - clubs
+      - players
+      - games
+      - appearances
+      - player_valuations
+      - transfers
+      - club_games
+      - game_events
+      - game_lineups
+      - countries
+      - national_teams
+
+
+  - id: backfill_start
+    type: DATE
+    required: true
+
+
+  - id: backfill_end
+    type: DATE
+    required: true
+
+
+tasks:
+  - id: run_backfill
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: company.team
+    flowId: elt_football_it1
+    wait: true
+    transmitFailed: true
+    inputs:
+      mode: backfill
+      assets: "{{ inputs.assets }}"
+      backfill_start: "{{ inputs.backfill_start }}"
+      backfill_end: "{{ inputs.backfill_end }}"
+
+outputs:
+  - id: dataset_objetivo
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.dataset_objetivo }}"
+  - id: dataset_base
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.dataset_base }}"
+  - id: diccionario_base
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.diccionario_base }}"
+  - id: dataset_base_pset3
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.dataset_base_pset3 }}"
+  - id: diccionario_base_pset3
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.diccionario_base_pset3 }}"
+
+errors:
+  - id: log_backfill_failure
+    type: io.kestra.plugin.core.log.Log
+    level: ERROR
+    message: |
+      Backfill failed for {{ inputs.backfill_start }} to {{ inputs.backfill_end }}.
+      Assets: {{ inputs.assets }}
+      Execution: {{ execution.id }}
+      {{ errorLogs() }}

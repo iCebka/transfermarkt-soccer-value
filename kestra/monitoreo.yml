@@ -1,0 +1,55 @@
+id: monitoreo
+namespace: company.team
+concurrency:
+  limit: 1
+  behavior: QUEUE
+
+inputs:
+  - id: campana
+    type: STRING
+  - id: lote
+    type: STRING
+  - id: escenario
+    type: STRING
+  - id: version
+    type: INT
+  - id: run_id
+    type: STRING
+  - id: estado_lote
+    type: SELECT
+    values: [SUCCESS, FAILED]
+    defaults: SUCCESS
+
+tasks:
+  - id: calcular_y_registrar
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PYTHONPATH: /workspace/project
+      MON_CAMPANA: "{{ inputs.campana }}"
+      MON_LOTE: "{{ inputs.lote }}"
+      MON_ESCENARIO: "{{ inputs.escenario }}"
+      MON_VERSION: "{{ inputs.version }}"
+      MON_RUN_ID: "{{ inputs.run_id }}"
+      MON_ESTADO: "{{ inputs.estado_lote }}"
+      MON_EJECUCION: "{{ execution.id }}"
+    commands:
+      - |
+        alcance=activo
+        if [ "$MON_ESCENARIO" = deriva_concepto ]; then alcance=demo; fi
+        ref="/workspace/referencias/$alcance/referencia_v${MON_VERSION}.json.gz"
+        if [ ! -r "$ref" ]; then ref="/workspace/project/data/monitoreo/referencia_v${MON_VERSION}.json.gz"; fi
+        /opt/dbt-venv/bin/python -m monitoreo.lote \
+          --campana "$MON_CAMPANA" --lote "$MON_LOTE" --escenario "$MON_ESCENARIO" \
+          --version "$MON_VERSION" --run-id "$MON_RUN_ID" --estado-lote "$MON_ESTADO" \
+          --ref "$ref" --ejecucion "$MON_EJECUCION"
+
+  - id: solicitar_reentrenamiento
+    type: io.kestra.plugin.core.flow.Subflow
+    runIf: "{{ (outputs.calcular_y_registrar.vars.solicitud ?? '') is not empty }}"
+    namespace: company.team
+    flowId: reentrenamiento
+    wait: false
+    inputs:
+      solicitud: "{{ outputs.calcular_y_registrar.vars.solicitud }}"

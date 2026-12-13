@@ -1,0 +1,79 @@
+id: reentrenamiento
+namespace: company.team
+concurrency:
+  limit: 1
+  behavior: QUEUE
+
+inputs:
+  - id: solicitud
+    type: STRING
+    required: false
+  - id: cierre_calendario
+    type: STRING
+    required: false
+
+triggers:
+  - id: cierre_temporada
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "0 8 30 6 *"
+    timezone: America/Guayaquil
+    disabled: true
+
+tasks:
+  - id: comparar_modelos
+    type: io.kestra.plugin.scripts.shell.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PYTHONPATH: /workspace/project
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      RE_SOLICITUD: "{{ inputs.solicitud ?? '' }}"
+      RE_CIERRE: "{{ inputs.cierre_calendario ?? trigger.date ?? '' }}"
+      RE_EJECUCION: "{{ execution.id }}"
+    commands:
+      - >-
+        /opt/retrain-venv/bin/python /workspace/project/scripts/07_reentrenar.py preparar
+        --solicitud "$RE_SOLICITUD" --cierre "$RE_CIERRE" --ejecucion "$RE_EJECUCION"
+    outputFiles: [comparacion.md, comparacion.json]
+
+  - id: decidir_promocion
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ outputs.comparar_modelos.vars.pendiente == true }}"
+    then:
+      - id: aprobacion
+        type: io.kestra.plugin.core.flow.Pause
+        description: Revisa comparacion.md en la salida de comparar_modelos y registra la decisión.
+        onResume:
+          - id: resolucion
+            type: SELECT
+            values: [aprobar, rechazar]
+          - id: usuario
+            type: STRING
+            description: Nombre de quien tomó la decisión.
+          - id: motivo
+            type: STRING
+            description: Motivo de la aprobación o el rechazo.
+
+      - id: registrar_y_verificar
+        type: io.kestra.plugin.scripts.shell.Commands
+        taskRunner:
+          type: io.kestra.plugin.core.runner.Process
+        inputFiles:
+          comparacion.json: "{{ outputs.comparar_modelos.outputFiles['comparacion.json'] }}"
+        env:
+          PYTHONPATH: /workspace/project
+          MLFLOW_DISABLE_AGENT_HINT: "1"
+          RE_EJECUCION: "{{ execution.id }}"
+          RE_SOLICITUD: "{{ outputs.comparar_modelos.vars.solicitud }}"
+          RE_DECISION: "{{ outputs.aprobacion.onResume.resolucion }}"
+          RE_USUARIO: "{{ outputs.aprobacion.onResume.usuario }}"
+          RE_MOTIVO: "{{ outputs.aprobacion.onResume.motivo }}"
+          RE_CUENTA: "{{ outputs.aprobacion.resumed.by ?? '' }}"
+          RE_HORA: "{{ outputs.aprobacion.resumed.on ?? '' }}"
+        commands:
+          - >-
+            /opt/retrain-venv/bin/python /workspace/project/scripts/07_reentrenar.py resolver
+            --solicitud "$RE_SOLICITUD" --ejecucion "$RE_EJECUCION"
+            --decision "$RE_DECISION" --actor "$RE_USUARIO" --motivo "$RE_MOTIVO"
+            --cuenta "$RE_CUENTA" --hora "$RE_HORA"
+        outputFiles: [resolucion.json, alias.jsonl]
