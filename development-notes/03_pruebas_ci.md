@@ -54,7 +54,7 @@ En cada push y pull request, GitHub Actions instala las dependencias de prueba e
 
 **Justificación**
 
-La suite se ejecuta con registros temporales y archivos del repositorio. Se verificaron localmente la instalación, la construcción y las pruebas. La primera ejecución en GitHub queda disponible al publicar los cambios. [Configuración de CI](../.github/workflows/ci.yml)
+La suite se ejecuta con registros temporales y archivos del repositorio. Se verificaron la instalación, la construcción y las pruebas en un clon nuevo y en un push de `model-versioning`. El workflow también declara el evento `pull_request`. [Configuración de CI](../.github/workflows/ci.yml) · [Ejecución de CI](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49146825485)
 
 ## Secuencia de trabajo
 
@@ -62,3 +62,17 @@ La suite se ejecuta con registros temporales y archivos del repositorio. Se veri
 2. Exportamos el champion v1 y el holdout de 63.083 valoraciones. Vinculamos los archivos a la corrida de MLflow y comprobamos el ROC-AUC de referencia.
 3. Añadimos las pruebas de comportamiento ante cambios en la trayectoria de valor y en la edad, además de las pruebas de activación y rollback.
 4. Configuramos GitHub Actions y comprobamos localmente la construcción de la imagen y las 33 pruebas.
+
+## Primeros pushes a GitHub
+
+**Observación**
+
+Actions construyó la imagen en las tres ejecuciones fallidas. En `da6d457`, el script de publicación ya importaba `api.politica`, que entró en `58310e1`. En `4792c06` y `22ec513`, `pytest` se detuvo durante la recolección porque `tests/test_monitoreo.py` ya importaba `monitoreo` y sus módulos entraron en `9193498`. [Error de política](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49146393603) · [Error de monitoreo](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49146640005)
+
+**Decisión**
+
+Mantener la suite completa y verificar el commit que reúne cada módulo con sus pruebas. En los siguientes cambios, subir juntos los imports nuevos y los archivos que introducen.
+
+**Justificación**
+
+Cada ejecución prueba el árbol del SHA que recibió en el push. En `9193498`, Actions construyó la imagen y pasó las 39 pruebas en 5,81 segundos, con tres avisos de deprecación. Un clon nuevo de ese SHA también pasó las 39 pruebas. [Ejecución de CI](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49146825485/job/151184350229)

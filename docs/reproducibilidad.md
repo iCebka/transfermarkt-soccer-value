@@ -38,6 +38,6 @@ La [guía de la API](api.md#arranque) restaura MLflow desde ese snapshot e incor
 
 ## Qué se valida con GitHub
 
-El primer push a `model-versioning` permite observar el resultado de CI en GitHub. La publicación de la imagen se verifica con un push de `main` que supere CI, incluido el que genera un merge. El resumen del workflow indica la etiqueta SHA que acepta `API_IMAGE` en Compose. Guarda la evidencia del workflow antes de cerrar la entrega. [Workflow de CI](../.github/workflows/ci.yml) · [Workflow de CD](../.github/workflows/cd.yml) · [Arranque desde GHCR](07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
+CI construyó la imagen y pasó las 39 pruebas en un push a `model-versioning`. La publicación de la imagen se verifica con un push de `main` que supere CI, incluido el que genera un merge. El resumen del workflow indica la etiqueta SHA que acepta `API_IMAGE` en Compose. Guarda la evidencia del workflow antes de cerrar la entrega. [Ejecución de CI](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49146825485) · [Workflow de CD](../.github/workflows/cd.yml) · [Arranque desde GHCR](07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
 
 El punto 10 requiere además integrar los notebooks, el recorrido local desde una OBT recién generada y los CSV de entrega. En el punto 11 quedan el documento técnico, la presentación y el video. [Plan de cierre](../development-notes/plan.md)

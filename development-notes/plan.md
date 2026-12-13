@@ -20,7 +20,7 @@ Pasaron 22 pruebas, incluida la métrica del holdout de 63.083 filas. Con los do
 
 La API y MLflow arrancaron en Docker Compose con el snapshot restaurado. Se verificó una predicción por HTTP y se recuperó de SQLite por ID. En una segunda prueba se configuró la API para escribir directo en Snowflake y se recuperó la fila de `PREDICCIONES.PUBLIC.PREDICCIONES` por el ID de la respuesta. La carga periódica con Kestra queda como trabajo futuro. [Evidencia del punto 2](02_servicio_prediccion.md)
 
-Los puntos 3 y 4 quedan verificados localmente. La suite carga el champion exportado, reproduce su métrica sobre el holdout, comprueba dos perfiles de negocio y prueba el rollback en un registro temporal. `ci.yml` construye la imagen y ejecuta las pruebas en cada push y pull request. Falta observar la primera ejecución en GitHub tras publicar los cambios. [Pruebas y CI](03_pruebas_ci.md) · [Versionado](04_versionado_modelo.md)
+La suite carga el champion exportado, reproduce su métrica sobre el holdout, comprueba dos perfiles de negocio y prueba el rollback en un registro temporal. En `model-versioning`, GitHub Actions construyó la imagen y pasó las 39 pruebas del commit `9193498`. [Pruebas y CI](03_pruebas_ci.md) · [Versionado](04_versionado_modelo.md)
 
 ## Ingesta y simulación verificadas
 
@@ -42,6 +42,6 @@ En una copia con los archivos candidatos a subir, pasaron 39 pruebas, Compose va
 
 ## Trabajo pendiente
 
-1. Verificar CI con el primer push de `model-versioning`. Después del merge, comprobar CI en `main`, la publicación por SHA en GHCR y el arranque de Compose con la imagen publicada. [Despliegue continuo](../docs/07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
+1. Cuando los cambios lleguen a `main`, comprobar CI, la publicación por SHA en GHCR y el arranque de Compose con la imagen publicada. [Despliegue continuo](../docs/07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
 2. Integrar las etapas locales desde el CSV de una OBT nueva, incorporar los notebooks ejecutados y preparar los cinco CSV y los diagramas de entrega. Demostrar la trazabilidad desde una fila de `PREDICCIONES` hasta la corrida, la OBT de entrenamiento y sus fuentes Gold. Incorporar el pitch original al historial y contrastar las observaciones formales de entregas anteriores con los cambios. [Reproducción](../docs/reproducibilidad.md) · [Cambios](../docs/cambios.md)
 3. Preparar el memo técnico, la presentación y el video con los resultados del punto 9. El video pide mostrar el cambio de modelo tras la aprobación. La campaña realizada aporta evidencia de un rechazo por el criterio de promoción y el ensayo de rollback aporta evidencia del cambio de versión. Queda grabar un caso de promoción aceptada en un registro aislado. [Resultado de negocio](09_resultado_negocio.md) · [Demostración registrada](07_reentrenamiento.md#74-resultado-de-la-demostración)
