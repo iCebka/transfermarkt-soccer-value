@@ -1,4 +1,7 @@
 .env
+.env.*
+!.env.example
+!.env.api.example
 .venv/
 __pycache__/
 *.pyc
@@ -7,15 +10,17 @@ data/processed/
 data/gold/
 mlflow/
 *.tar.gz
+!tests/fixtures/champion-v1.tar.gz
 *.joblib
 *.npz
 outputs/versionado/*.lock
 
-.env.api
 .pytest_cache/
 *.db
 mlruns/
 data/simulacion/
+data/monitoreo/
+data/reentrenamiento/
 
 # Salidas generadas del pset 5
 outputs/csvs/05_auditoria_deriva_cobertura_gold.csv
