@@ -1,0 +1,11 @@
+split,ESTADO_ETIQUETA,filas,etiquetas,positivos
+no_definitiva,desconocida_hueco,36211,0,0.0
+no_definitiva,desconocida_serie_terminada,42703,0,0.0
+no_definitiva,inmadura_con_candidata,18501,18501,4660.0
+no_definitiva,inmadura_sin_candidata,46744,0,0.0
+pre_2014,desconocida_hueco,27213,0,0.0
+pre_2014,desconocida_serie_terminada,1281,0,0.0
+pre_2014,etiquetada,79542,79542,14143.0
+purga,etiquetada,61021,61021,13300.0
+test,etiquetada,63083,63083,13463.0
+train,etiquetada,279306,279306,61401.0

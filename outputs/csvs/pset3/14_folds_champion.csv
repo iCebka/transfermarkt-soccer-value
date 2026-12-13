@@ -1,0 +1,5 @@
+id,fold,roc_auc
+random_forest_CORE_023_sin_balanceo,2018,0.7756797149992206
+random_forest_CORE_023_sin_balanceo,2019,0.7607797936461256
+random_forest_CORE_023_sin_balanceo,2020,0.7709615941725236
+random_forest_CORE_023_sin_balanceo,2021,0.777094482381528

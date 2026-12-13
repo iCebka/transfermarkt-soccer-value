@@ -1,0 +1,109 @@
+feature,grupo,formula,insumos,disponibilidad,codificacion
+RET_ULTIMA,historial,V / VALOR_ANTERIOR_EUR - 1,MARKET_VALUE_IN_EUR; VALOR_ANTERIOR_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_RET_ULTIMA,historial,ln(V) - ln(VALOR_ANTERIOR_EUR),MARKET_VALUE_IN_EUR; VALOR_ANTERIOR_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+RET_6M,historial,V / VALOR_PREVIO_6M_EUR - 1,MARKET_VALUE_IN_EUR; VALOR_PREVIO_6M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_RET_6M,historial,ln(V) - ln(VALOR_PREVIO_6M_EUR),MARKET_VALUE_IN_EUR; VALOR_PREVIO_6M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+RET_12M,historial,V / VALOR_PREVIO_12M_EUR - 1,MARKET_VALUE_IN_EUR; VALOR_PREVIO_12M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_RET_12M,historial,ln(V) - ln(VALOR_PREVIO_12M_EUR),MARKET_VALUE_IN_EUR; VALOR_PREVIO_12M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+RET_18M,historial,V / VALOR_PREVIO_18M_EUR - 1,MARKET_VALUE_IN_EUR; VALOR_PREVIO_18M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_RET_18M,historial,ln(V) - ln(VALOR_PREVIO_18M_EUR),MARKET_VALUE_IN_EUR; VALOR_PREVIO_18M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+DRAWDOWN,historial,1 - V / pico,MARKET_VALUE_IN_EUR; VALOR_PICO_HISTORICO_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+DIAS_DESDE_VALOR_ANTERIOR,historial,(t - FECHA_VALOR_ANTERIOR) / 1,FECHA_VALOR_ANTERIOR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+MESES_DESDE_PICO,historial,(t - FECHA_PICO_HISTORICO) / 30.4375,FECHA_PICO_HISTORICO,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+MESES_SIN_CAMBIO,historial,(t - FECHA_ULT_CAMBIO_VALOR) / 30.4375,FECHA_ULT_CAMBIO_VALOR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+ANIOS_EN_SERIE,historial,(t - FECHA_PRIMERA_VALORACION) / 365.2425,FECHA_PRIMERA_VALORACION,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+VOLATILIDAD_4_RET,historial,"desviación muestral de hasta 4 log-retornos consecutivos, mínimo 2 válidos",fact_player_valuation,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+RACHA_VALOR,historial,número firmado de cambios consecutivos del mismo signo; cero si sin cambio; NULL si retorno desconocido,fact_player_valuation,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+CAMBIO_CLUB,historial,club actual != club anterior,CLUB_ID; CLUB_ID_ANTERIOR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,binaria 0/1; NULL si indeterminada
+EDAD_CUADRADA,perfil,EDAD²,EDAD,En t: edad calculada en t a partir de fecha de nacimiento,numérica continua
+EDAD_X_GOALKEEPER,perfil,EDAD * 1[POSITION=Goalkeeper],EDAD; POSITION,"En t: posición del snapshot (no historizada), edad en t; taxonomía fija",numérica continua
+EDAD_X_DEFENDER,perfil,EDAD * 1[POSITION=Defender],EDAD; POSITION,"En t: posición del snapshot (no historizada), edad en t; taxonomía fija",numérica continua
+EDAD_X_MIDFIELD,perfil,EDAD * 1[POSITION=Midfield],EDAD; POSITION,"En t: posición del snapshot (no historizada), edad en t; taxonomía fija",numérica continua
+EDAD_X_ATTACK,perfil,EDAD * 1[POSITION=Attack],EDAD; POSITION,"En t: posición del snapshot (no historizada), edad en t; taxonomía fija",numérica continua
+PAIS_NACIMIENTO_DISTINTO,perfil,país nacimiento != ciudadanía registrada,COUNTRY_OF_BIRTH; COUNTRY_OF_CITIZENSHIP,En t: atributos del snapshot; ciudadanía no historizada,binaria 0/1; NULL si indeterminada
+CIUDADANIA_DISTINTA_LIGA,perfil,ciudadanía registrada != país liga,COUNTRY_OF_CITIZENSHIP; PAIS_COMPETICION,En t: liga de la valoración; ciudadanía del snapshot no historizada,binaria 0/1; NULL si indeterminada
+LOG_MARKET_VALUE_IN_EUR,historial,ln(1+MARKET_VALUE_IN_EUR),MARKET_VALUE_IN_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_VALOR_PICO_HISTORICO_EUR,historial,ln(1+VALOR_PICO_HISTORICO_EUR),VALOR_PICO_HISTORICO_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_VALOR_ANTERIOR_EUR,historial,ln(1+VALOR_ANTERIOR_EUR),VALOR_ANTERIOR_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_VALOR_PREVIO_6M_EUR,historial,ln(1+VALOR_PREVIO_6M_EUR),VALOR_PREVIO_6M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_VALOR_PREVIO_12M_EUR,historial,ln(1+VALOR_PREVIO_12M_EUR),VALOR_PREVIO_12M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_VALOR_PREVIO_18M_EUR,historial,ln(1+VALOR_PREVIO_18M_EUR),VALOR_PREVIO_18M_EUR,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,numérica continua
+LOG_CLUB_VALOR_MEDIO_EUR,contexto,ln(1+CLUB_VALOR_MEDIO_EUR),CLUB_VALOR_MEDIO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+LOG_CLUB_VALOR_MEDIANO_EUR,contexto,ln(1+CLUB_VALOR_MEDIANO_EUR),CLUB_VALOR_MEDIANO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+LOG_LIGA_VALOR_MEDIO_EUR,contexto,ln(1+LIGA_VALOR_MEDIO_EUR),LIGA_VALOR_MEDIO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+LOG_LIGA_VALOR_MEDIANO_EUR,contexto,ln(1+LIGA_VALOR_MEDIANO_EUR),LIGA_VALOR_MEDIANO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+LOG_ULT_TRANSFER_FEE,transferencias,ln(1+ULT_TRANSFER_FEE),ULT_TRANSFER_FEE,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_ULT_TRANSFER_VALOR_EUR,transferencias,ln(1+ULT_TRANSFER_VALOR_EUR),ULT_TRANSFER_VALOR_EUR,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_MAX_TRANSFER_FEE_HIST,transferencias,ln(1+MAX_TRANSFER_FEE_HIST),MAX_TRANSFER_FEE_HIST,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_SUM_TRANSFER_FEE_HIST,transferencias,ln(1+SUM_TRANSFER_FEE_HIST),SUM_TRANSFER_FEE_HIST,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_SUM_TRANSFER_FEE_730D,transferencias,ln(1+SUM_TRANSFER_FEE_730D),SUM_TRANSFER_FEE_730D,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_CLUB_GASTO_CONOCIDO_365D,contexto,ln(1+CLUB_GASTO_CONOCIDO_365D),CLUB_GASTO_CONOCIDO_365D,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_CLUB_INGRESO_CONOCIDO_365D,contexto,ln(1+CLUB_INGRESO_CONOCIDO_365D),CLUB_INGRESO_CONOCIDO_365D,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_CLUB_MAX_GASTO_365D,contexto,ln(1+CLUB_MAX_GASTO_365D),CLUB_MAX_GASTO_365D,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+LOG_CLUB_MAX_INGRESO_365D,contexto,ln(1+CLUB_MAX_INGRESO_365D),CLUB_MAX_INGRESO_365D,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+VALOR_REL_CLUB_MEDIO,contexto,V / CLUB_VALOR_MEDIO_EUR,MARKET_VALUE_IN_EUR; CLUB_VALOR_MEDIO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+VALOR_REL_CLUB_MEDIANO,contexto,V / CLUB_VALOR_MEDIANO_EUR,MARKET_VALUE_IN_EUR; CLUB_VALOR_MEDIANO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+VALOR_REL_LIGA_MEDIO,contexto,V / LIGA_VALOR_MEDIO_EUR,MARKET_VALUE_IN_EUR; LIGA_VALOR_MEDIO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+VALOR_REL_LIGA_MEDIANO,contexto,V / LIGA_VALOR_MEDIANO_EUR,MARKET_VALUE_IN_EUR; LIGA_VALOR_MEDIANO_EUR,"En t: contexto de valoraciones hasta t, última por jugador de hasta 365 días, excluye jugador evaluado",numérica continua
+DELTA_MINUTOS_180D,deporte,MINUTOS_180D - MINUTOS_180D_ANTERIORES,MINUTOS_180D; MINUTOS_180D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+VAR_MINUTOS_180D,deporte,MINUTOS_180D / MINUTOS_180D_ANTERIORES - 1,MINUTOS_180D; MINUTOS_180D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+DELTA_PARTIDOS_180D,deporte,PARTIDOS_JUGADOS_180D - PARTIDOS_180D_ANTERIORES,PARTIDOS_JUGADOS_180D; PARTIDOS_180D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+VAR_PARTIDOS_180D,deporte,PARTIDOS_JUGADOS_180D / PARTIDOS_180D_ANTERIORES - 1,PARTIDOS_JUGADOS_180D; PARTIDOS_180D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+N_MINUTOS_VALIDOS_180D,cobertura,conteo MINUTES_PLAYED no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_GOLES_VALIDOS_180D,cobertura,conteo GOALS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_ASISTENCIAS_VALIDOS_180D,cobertura,conteo ASSISTS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_TITULARIDAD_VALIDOS_180D,cobertura,conteo IS_STARTER no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_CAPITANIA_VALIDOS_180D,cobertura,conteo IS_CAPTAIN no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_AMARILLAS_VALIDOS_180D,cobertura,conteo YELLOW_CARDS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_ROJAS_VALIDOS_180D,cobertura,conteo RED_CARDS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+TITULAR_PCT_180D,deporte,TITULARIDADES_180D / n IS_STARTER válido,TITULARIDADES_180D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+CAPITAN_PCT_180D,deporte,CAPITANIAS_180D / n IS_CAPTAIN válido,CAPITANIAS_180D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+MIN_POR_REGISTRO_180D,deporte,MINUTOS_180D / n MINUTES_PLAYED válido,MINUTOS_180D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+GOLES_POR_90_180D,deporte,90 * suma GOALS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+ASISTENCIAS_POR_90_180D,deporte,90 * suma ASSISTS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+GA_POR_90_180D,deporte,90 * suma GA / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+AMARILLAS_POR_90_180D,deporte,90 * suma YELLOW_CARDS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+ROJAS_POR_90_180D,deporte,90 * suma RED_CARDS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+DELTA_MINUTOS_365D,deporte,MINUTOS_365D - MINUTOS_365D_ANTERIORES,MINUTOS_365D; MINUTOS_365D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+VAR_MINUTOS_365D,deporte,MINUTOS_365D / MINUTOS_365D_ANTERIORES - 1,MINUTOS_365D; MINUTOS_365D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+DELTA_PARTIDOS_365D,deporte,PARTIDOS_JUGADOS_365D - PARTIDOS_365D_ANTERIORES,PARTIDOS_JUGADOS_365D; PARTIDOS_365D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+VAR_PARTIDOS_365D,deporte,PARTIDOS_JUGADOS_365D / PARTIDOS_365D_ANTERIORES - 1,PARTIDOS_JUGADOS_365D; PARTIDOS_365D_ANTERIORES,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+N_MINUTOS_VALIDOS_365D,cobertura,conteo MINUTES_PLAYED no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_GOLES_VALIDOS_365D,cobertura,conteo GOALS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_ASISTENCIAS_VALIDOS_365D,cobertura,conteo ASSISTS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_TITULARIDAD_VALIDOS_365D,cobertura,conteo IS_STARTER no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_CAPITANIA_VALIDOS_365D,cobertura,conteo IS_CAPTAIN no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_AMARILLAS_VALIDOS_365D,cobertura,conteo YELLOW_CARDS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+N_ROJAS_VALIDOS_365D,cobertura,conteo RED_CARDS no nulo,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",conteo numérico
+TITULAR_PCT_365D,deporte,TITULARIDADES_365D / n IS_STARTER válido,TITULARIDADES_365D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+CAPITAN_PCT_365D,deporte,CAPITANIAS_365D / n IS_CAPTAIN válido,CAPITANIAS_365D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+MIN_POR_REGISTRO_365D,deporte,MINUTOS_365D / n MINUTES_PLAYED válido,MINUTOS_365D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+GOLES_POR_90_365D,deporte,90 * suma GOALS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+ASISTENCIAS_POR_90_365D,deporte,90 * suma ASSISTS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+GA_POR_90_365D,deporte,90 * suma GA / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+AMARILLAS_POR_90_365D,deporte,90 * suma YELLOW_CARDS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+ROJAS_POR_90_365D,deporte,90 * suma RED_CARDS / minutos en mismos registros; mínimo 270 minutos,fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+DIAS_DESDE_ULT_PARTIDO,deporte,t - FECHA_ULT_PARTIDO,FECHA_ULT_PARTIDO,En t: eventos o partidos estrictamente anteriores a t,numérica continua
+DIAS_DESDE_PRIMER_PARTIDO,deporte,t - FECHA_PRIMER_PARTIDO,FECHA_PRIMER_PARTIDO,En t: eventos o partidos estrictamente anteriores a t,numérica continua
+DIAS_DESDE_ULT_SUST_LESION,deporte,t - FECHA_ULT_SUST_LESION,FECHA_ULT_SUST_LESION,En t: eventos o partidos estrictamente anteriores a t,numérica continua
+DIAS_DESDE_ULT_TRANSFER,transferencias,t - FECHA_ULT_TRANSFER,FECHA_ULT_TRANSFER,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+TASA_VICTORIAS_CLUB_365D,contexto,victorias / partidos del club con resultado conocido,CLUB_VICTORIAS_365D; fact_player_match,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+PARTICIPACION_MIN_CLUB_365D,contexto,"minutos con club / (90 * partidos registrados del club); aproximación, puede superar 1",MINUTOS_CON_CLUB_ACTUAL_365D; CLUB_PARTIDOS_365D,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",numérica continua
+FRACCION_SUST_LESION_365D,deporte,sustituciones por lesión / salidas con motivo conocido,SUST_LESION_365D; N_SUST_MOTIVO_CONOCIDO_365D,En t: eventos de sustitución anteriores a t; no historial médico,numérica continua
+ULT_TRANSFER_SIN_COSTO,transferencias,1[fee=0],ULT_TRANSFER_FEE,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,binaria 0/1; NULL si indeterminada
+ULT_TRANSFER_FEE_SOBRE_VALOR,transferencias,fee / valor asociado a transferencia,ULT_TRANSFER_FEE; ULT_TRANSFER_VALOR_EUR,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+VALOR_ACTUAL_SOBRE_ULT_FEE,transferencias,V / fee; solo si destino último = club actual; no garantiza coste de adquisición,MARKET_VALUE_IN_EUR; ULT_TRANSFER_FEE; CLUB_ID; ULT_TRANSFER_TO_CLUB_ID,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+BALANCE_TRANSFER_CLUB_365D,contexto,ingreso conocido - gasto conocido; ambos disponibles,CLUB_INGRESO_CONOCIDO_365D; CLUB_GASTO_CONOCIDO_365D,En t: transferencias con TRANSFER_DATE < t; no se usan como objetivo,numérica continua
+TIENE_HIST_VALOR_180D,cobertura,N_VALORACIONES_180D > 0,N_VALORACIONES_180D,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,binaria 0/1; NULL si indeterminada
+TIENE_PARTIDOS_180D,cobertura,PARTIDOS_REGISTRADOS_180D > 0,PARTIDOS_REGISTRADOS_180D,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",binaria 0/1; NULL si indeterminada
+TIENE_MINUTOS_180D,cobertura,MINUTOS_180D no nulo,MINUTOS_180D,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",binaria 0/1; NULL si indeterminada
+TIENE_HIST_VALOR_365D,cobertura,N_VALORACIONES_365D > 0,N_VALORACIONES_365D,En t: valoraciones observadas hasta t; los rezagos son estrictamente anteriores,binaria 0/1; NULL si indeterminada
+TIENE_PARTIDOS_365D,cobertura,PARTIDOS_REGISTRADOS_365D > 0,PARTIDOS_REGISTRADOS_365D,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",binaria 0/1; NULL si indeterminada
+TIENE_MINUTOS_365D,cobertura,MINUTOS_365D no nulo,MINUTOS_365D,"En t: apariciones con GAME_DATE < t, dentro de la ventana indicada",binaria 0/1; NULL si indeterminada
+TIENE_EVENTOS_365D,cobertura,N_EVENTOS_365D > 0,N_EVENTOS_365D,En t: conteo de registros estrictamente anteriores a t,binaria 0/1; NULL si indeterminada
+TIENE_TRANSFER_HIST,cobertura,N_TRANSFER_HIST > 0,N_TRANSFER_HIST,En t: conteo de registros estrictamente anteriores a t,binaria 0/1; NULL si indeterminada
+LIGA_PARTIDOS_REGISTRADOS_365D,cobertura,"conteo de partidos distintos de liga en [t-365,t)",fact_player_match,En t: partidos anteriores a t,conteo numérico
+LIGA_CUBIERTA_DIM,cobertura,identificador presente en dimensión del snapshot,dim_competition / dim_club,En t: dimensión snapshot; disponibilidad histórica no garantizada,binaria 0/1
+CLUB_CUBIERTO_DIM,cobertura,identificador presente en dimensión del snapshot,dim_competition / dim_club,En t: dimensión snapshot; disponibilidad histórica no garantizada,binaria 0/1
+MES_SEN,calendario,SEN(2π(mes−1)/12),MES_VALORACION,En t: fecha de valoración conocida en t,codificación cíclica determinista
+MES_COS,calendario,COS(2π(mes−1)/12),MES_VALORACION,En t: fecha de valoración conocida en t,codificación cíclica determinista
