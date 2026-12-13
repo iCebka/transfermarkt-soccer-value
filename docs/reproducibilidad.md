@@ -8,7 +8,7 @@ El recorrido integrado utiliza una base de trabajo en Snowflake y dos artefactos
 
 ## Obtener los artefactos congelados
 
-Los comandos de las guías se ejecutan desde la raíz del PSet-4 y esperan el PSet-3 en `../pset-3`. Para una instalación nueva, el tag `pset3-v1.0.0` fija tanto el código como las sumas de comprobación. La ruta de replay requiere aproximadamente 2,3 GB de descarga y espacio adicional para extraer los datos y restaurar el registro.
+La ruta principal del README descarga y verifica los artefactos que necesita en el directorio de ejecución. Los comandos históricos por etapas que aparecen abajo usan el PSet-3 en `../pset-3`. El tag `pset3-v1.0.0` fija tanto el código como las sumas de comprobación. La descarga de ambos paquetes requiere aproximadamente 2,3 GB y espacio adicional para la extracción.
 
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone --branch pset3-v1.0.0 --single-branch \
@@ -38,6 +38,6 @@ La [guía de la API](api.md#arranque) restaura MLflow desde ese snapshot e incor
 
 ## Qué se valida con GitHub
 
-CI construyó la imagen y pasó las 39 pruebas en un push a `model-versioning`. La publicación de la imagen se verifica con un push de `main` que supere CI, incluido el que genera un merge. El resumen del workflow indica la etiqueta SHA que acepta `API_IMAGE` en Compose. Guarda la evidencia del workflow antes de cerrar la entrega. [Ejecución de CI](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49146825485) · [Workflow de CD](../.github/workflows/cd.yml) · [Arranque desde GHCR](07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
+CI construyó la imagen y pasó las 39 pruebas en `model-versioning` y en `main`. El workflow de CD publicó la imagen del SHA probado en `main`. Se descargó esa imagen por su etiqueta, se levantó la API con Compose y se verificó una predicción con el champion v1. [CI en main](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49148084703) · [Publicación](https://github.com/iCebka/transfermarkt-soccer-value/actions/runs/49148349771) · [Arranque desde GHCR](07_reentrenamiento.md#consumir-la-imagen-del-commit-probado)
 
-El punto 10 requiere además integrar los notebooks, el recorrido local desde una OBT recién generada y los CSV de entrega. En el punto 11 quedan el documento técnico, la presentación y el video. [Plan de cierre](../development-notes/plan.md)
+El comando integrado genera el dataset 08 y los manifiestos desde el CSV de la OBT. El recorrido se verificó también con una OBT producida localmente a partir de los Gold archivados. Los notebooks y los CSV de entrega están enlazados en la guía del ciclo. [Ciclo integrado](10_ciclo_integrado.md) · [Plan de cierre](../development-notes/plan.md)

@@ -44,12 +44,13 @@ La fecha UTC corresponde al evento operativo. El cierre simulado, la cohorte res
 
 ## Consumir la imagen del commit probado
 
-`cd.yml` se ejecuta después de un push a `main` que pasó CI. Publica en GHCR la imagen del mismo SHA y deja su referencia en el resumen del workflow. Copia la etiqueta exacta a `API_IMAGE` y recrea la API con esa imagen.
+`cd.yml` se ejecuta después de un push a `main` que pasó CI. Publica en GHCR la imagen del mismo SHA y deja su referencia en el resumen del workflow. Con MLflow en marcha y la política activa, copia la etiqueta exacta a `API_IMAGE` y recrea la API con esa imagen.
 
 ```bash
 export API_IMAGE='ghcr.io/<propietario>/<repositorio>/api:<sha>'
 docker compose pull api
-docker compose up -d --no-build --no-deps api
+docker compose up -d --no-build --no-deps --wait api
+curl -fsS http://localhost:8000/modelo
 ```
 
-GitHub puede publicar el código después de las pruebas. La promoción del modelo exige evidencia de desempeño y una decisión humana en Kestra. [Publicación en GHCR](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)
+La imagen verificada en esta entrega corresponde a `linux/amd64`. La promoción del modelo exige evidencia de desempeño y una decisión humana en Kestra. [Evidencia del despliegue](../development-notes/07_reentrenamiento.md#73-publicación-de-la-imagen) · [Publicación en GHCR](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)

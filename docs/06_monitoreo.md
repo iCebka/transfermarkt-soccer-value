@@ -1,6 +1,12 @@
-# Monitoreo de la simulación
+# Monitoreo
 
-## Arranque
+## Predicciones del servicio
+
+El [arranque del servicio](../README.md#levantar-el-servicio-de-predicción) activa la vista **Servicio**. Consulta hasta 500 predicciones recientes en `PREDICCIONES`, en el SQLite de la API o en el esquema de auditoría de Snowflake. Excluye las filas con la marca de replay `pset3:` en `obt_snapshot`. Pulsa **Actualizar** para volver a consultar la tabla.
+
+La tasa de revisión y el recuento de respaldos se calculan sobre las filas mostradas. El p95 usa el tiempo que mide la API antes de la escritura. Los rechazos HTTP, el PSI y el desempeño con etiquetas se consultan por campaña cuando el flujo de lotes ha registrado esas métricas.
+
+## Arranque de la simulación
 
 Restaura el `.env` local y prepara la referencia con el dataset y los pliegues congelados del PSet-3. El archivo generado contiene los cortes de PSI, una muestra de entrenamiento para KS y la referencia de ROC-AUC del champion v1.
 
