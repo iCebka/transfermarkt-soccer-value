@@ -1,0 +1,8 @@
+**
+!api/
+api/**
+!api/requirements.txt
+!api/*.py
+!sql/
+sql/**
+!sql/predicciones.sql
