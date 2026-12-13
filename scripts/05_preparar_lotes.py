@@ -135,21 +135,26 @@ def prepare(d, start, end, root, digest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('reference', type=Path)
+    origen = parser.add_mutually_exclusive_group(required=True)
+    origen.add_argument('reference', type=Path, nargs='?')
+    origen.add_argument('--procesados', type=Path, help='Carpeta con el dataset 08 y el protocolo 09')
     parser.add_argument('--out', type=Path, default=Path('data/simulacion/historico'))
     parser.add_argument('--report', type=Path, default=Path('outputs/csvs/05_lotes_preparados.csv'))
-    parser.add_argument('--inventory', type=Path, default=Path('outputs/csvs/05_inventario_trimestral.csv'))
+    parser.add_argument('--inventory', type=Path)
     args = parser.parse_args()
     require(not args.out.exists(), f'Output already exists: {args.out}; choose a new --out')
-    processed = args.reference / 'data/processed'
+    processed = args.procesados or args.reference / 'data/processed'
+    inventario = args.inventory
+    if args.reference and inventario is None:
+        inventario = Path('outputs/csvs/05_inventario_trimestral.csv')
     protocol = json.loads((processed / '09_protocolo.json').read_text())
     d, start, end = read_snapshot(processed / '08_dataset_modelo.csv', protocol)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='.preparando-', dir=args.out.parent))
     try:
         report = prepare(d, start, end, stage, protocol['sha256_dataset'])
-        if args.inventory.exists():
-            inv = pd.read_csv(args.inventory)
+        if inventario and inventario.exists():
+            inv = pd.read_csv(inventario)
             cols = [c for c in report.columns if c in inv.columns]
             pd.testing.assert_frame_equal(report[cols], inv[cols], check_dtype=False)
             print('Quarterly inventory comparison: OK')

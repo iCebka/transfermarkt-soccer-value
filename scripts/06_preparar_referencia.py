@@ -42,8 +42,7 @@ def distribuciones(train):
     return variables
 
 
-def preparar(pset, out):
-    data = pset / 'data/processed'
+def preparar(data, cv_path, out):
     origen = data / '08_dataset_modelo.csv'
     split_file = data / '09_split_manifest.csv'
     protocolo = json.loads((data / '09_protocolo.json').read_text())
@@ -56,7 +55,6 @@ def preparar(pset, out):
     train = d.loc[split.split.eq('train'), INPUTS]
     variables = distribuciones(train)
 
-    cv_path = pset / 'outputs/csvs/14_folds.csv'
     cv = pd.read_csv(cv_path, usecols=['id','fold','roc_auc']).query('id == @ID_CV')
     if sorted(cv.fold.tolist()) != [2018, 2019, 2020, 2021]:
         raise ValueError('Unexpected champion folds')
@@ -85,7 +83,14 @@ def preparar(pset, out):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('pset3', type=Path)
+    origen = parser.add_mutually_exclusive_group(required=True)
+    origen.add_argument('pset3', type=Path, nargs='?')
+    origen.add_argument('--procesados', type=Path)
+    parser.add_argument('--pliegues', type=Path)
     parser.add_argument('--out', type=Path, default=Path('data/monitoreo/referencia_v1.json.gz'))
     args = parser.parse_args()
-    preparar(args.pset3, args.out)
+    if args.procesados and not args.pliegues:
+        parser.error('--procesados requiere --pliegues')
+    data = args.procesados or args.pset3 / 'data/processed'
+    cv_path = args.pliegues or args.pset3 / 'outputs/csvs/14_folds.csv'
+    preparar(data, cv_path, args.out)
