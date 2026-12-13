@@ -1,0 +1,4 @@
+solicitud,campana,escenario,cierre_simulado,cohorte_reservada,rol,version,run_id,etiquetas,roc_auc,perdida_no_alertada,revisiones,reduccion_vs_heuristica,elegible,resolucion,version_en_servicio
+565bb6382b581640366d9c2f,7f58d5ad36bfafb54021,deriva_concepto,2025-03-31,2023Q4,champion,1,f988a574d9204765bbd1e7432ac5810f,16437,0.6506398428088725,951907500,4873,0.8642351413421703,False,promoción bloqueada,1
+565bb6382b581640366d9c2f,7f58d5ad36bfafb54021,deriva_concepto,2025-03-31,2023Q4,challenger,3,29489750a8014b049a6ef28b377d8263,16437,0.6500279622461969,951732500,4881,0.8642601005427913,False,promoción bloqueada,1
+565bb6382b581640366d9c2f,7f58d5ad36bfafb54021,deriva_concepto,2025-03-31,2023Q4,heuristica,,,16437,,7011442500,3542,0.0,,promoción bloqueada,1
