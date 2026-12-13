@@ -1,0 +1,8 @@
+FROM python:3.14-slim
+
+WORKDIR /workspace/project
+ENV PYTHONPATH=/workspace/project
+RUN python -m pip install --no-cache-dir streamlit==1.68.0 snowflake-connector-python==5.4.0
+COPY monitoreo/ monitoreo/
+COPY scripts/05_replay_snowflake.py scripts/
+CMD ["streamlit", "run", "monitoreo/tablero.py", "--server.address=0.0.0.0", "--browser.gatherUsageStats=false"]

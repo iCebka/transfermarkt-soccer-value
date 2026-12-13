@@ -1,0 +1,48 @@
+FROM kestra/kestra:v1.3.37
+
+USER root
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update -y \
+    && apt-get install -y --no-install-recommends \
+        python3-venv \
+        python3-pip \
+        git \
+        openjdk-17-jre-headless \
+        procps \
+        ca-certificates \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Spark uses Java 17. Kestra keeps the base image runtime.
+RUN ln -sfn \
+    "/usr/lib/jvm/java-17-openjdk-$(dpkg --print-architecture)" \
+    /opt/java17
+
+ENV SPARK_JAVA_HOME="/opt/java17"
+
+RUN /usr/bin/python3 -m venv /opt/dbt-venv \
+    && /opt/dbt-venv/bin/pip install --no-cache-dir \
+        dbt-core==1.12.5 \
+        dbt-snowflake==1.12.1 \
+    && /opt/dbt-venv/bin/dbt --version \
+    && git --version
+
+RUN /usr/bin/python3 -m venv /opt/spark-venv \
+    && /opt/spark-venv/bin/pip install --no-cache-dir \
+        pyspark==3.5.9
+
+ENV PYSPARK_PYTHON="/opt/spark-venv/bin/python"
+ENV PYSPARK_DRIVER_PYTHON="/opt/spark-venv/bin/python"
+
+ENV PATH="/opt/spark-venv/bin:/opt/dbt-venv/bin:${PATH}"
+
+RUN JAVA_HOME=/opt/java17 /opt/spark-venv/bin/spark-submit --version
+
+RUN /opt/dbt-venv/bin/pip install --no-cache-dir pandas==3.0.5 scipy==1.18.1
+
+RUN /usr/bin/python3 -m venv /opt/retrain-venv \
+    && /opt/retrain-venv/bin/pip install --no-cache-dir \
+        pandas==3.0.5 numpy==2.5.3 scipy==1.18.1 scikit-learn==1.9.1 \
+        mlflow==3.18.0 snowflake-connector-python==5.4.0 setuptools
