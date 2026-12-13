@@ -10,6 +10,11 @@ mlflow/
 *.joblib
 *.npz
 outputs/versionado/*.lock
+
+.env.api
+.pytest_cache/
+*.db
+mlruns/
 data/simulacion/
 
 # Salidas generadas del pset 5
