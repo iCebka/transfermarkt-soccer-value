@@ -81,6 +81,9 @@ outputs:
   - id: diccionario_base
     type: FILE
     value: '{{ outputs.spark_build_obt.outputFiles["05_diccionario_columnas.csv"] }}'
+  - id: linaje_obt
+    type: FILE
+    value: '{{ outputs.spark_build_obt.outputFiles["05_linaje_obt.json"] }}'
   - id: dataset_base_pset3
     type: FILE
     value: '{{ outputs.spark_build_obt.outputFiles["05_dataset_base_pset3.csv"] }}'
@@ -841,6 +844,7 @@ tasks:
       - 04_dataset_objetivo.csv
       - 05_dataset_base.csv
       - 05_diccionario_columnas.csv
+      - 05_linaje_obt.json
       - 05_dataset_base_pset3.csv
       - 05_diccionario_columnas_pset3.csv
     commands:
