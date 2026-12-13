@@ -1,7 +1,6 @@
 """Compare the extended OBT and its Gold-free projections against PSet 3 CSVs."""
 
 import argparse
-import csv
 import json
 import sys
 from pathlib import Path
@@ -9,14 +8,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-KEY = ["PLAYER_ID", "VALUATION_DATE"]
-CATALOG = Path(__file__).parent
-
-
-def read_catalog(name):
-    with (CATALOG / name).open(encoding="utf-8-sig", newline="") as file:
-        return list(csv.DictReader(file))
+from src.ingenieria import KEY
+from src.preparar_obt import esquema_obt, etapas_obt, seleccionar_dataset
+from src.seleccion import COLUMNAS_DATASET, G2_OPCIONALES, PRINCIPALES
 
 
 def compare_chunk(actual, reference, text_columns, report):
@@ -61,18 +57,7 @@ def compare_chunk(actual, reference, text_columns, report):
 
 
 def validate(actual, pset):
-    sys.path.insert(0, str(pset.resolve()))
-    from src.depuracion import mascaras
-    from src.ingenieria import CAT, derivar
-    from src.seleccion import COLUMNAS_DATASET, G2_OPCIONALES, PRINCIPALES
-
-    base_columns = [row["columna"] for row in read_catalog("05_catalogo_columnas.csv")]
-    support = {row["columna"]: row["entrada_07"] for row in read_catalog("05_insumos_ml.csv")}
-    expected = [*base_columns, *support]
-    header = pd.read_csv(actual, nrows=0).columns.tolist()
-    if header != expected or (len(base_columns), len(support)) != (135, 40):
-        raise ValueError("Unexpected extended OBT schema")
-
+    _, _, dtypes = esquema_obt()
     manifest_path = pset / "docs" / "08_decisiones_columnas.csv"
     if not manifest_path.is_file():
         manifest_path = pset / "outputs" / "csvs" / "08_diccionario_seleccion.csv"
@@ -86,32 +71,21 @@ def validate(actual, pset):
         "05": "05_dataset_base.csv", "06": "06_dataset_depurado.csv",
         "07": "07_dataset_features.csv", "08": "08_dataset_modelo.csv",
     }
-    text_columns = set(CAT) | {
-        name for name in base_columns
-        if name.startswith(("FECHA_", "ESTADO_")) or name in ("VALUATION_DATE", "DATE_OF_BIRTH", "FUT_FECHA")
-    }
-    dtypes = dict.fromkeys(text_columns, pd.StringDtype(storage="python"))
+    text_columns = set(dtypes)
     reports = {stage: {"rows": 0, "columns": 0, "rows_with_differences": 0, "differences": {},
                        "examples": {}, "last_key": None} for stage in filenames}
     references = {stage: pd.read_csv(pset / "data" / "processed" / name, dtype=dtypes, iterator=True)
                   for stage, name in filenames.items()}
     try:
-        for chunk in pd.read_csv(actual, dtype=dtypes, chunksize=25_000, low_memory=False):
-            original = chunk[base_columns]
+        for original, clean, _, stage07, _ in etapas_obt(actual):
             compare_chunk(original, references["05"].get_chunk(len(original)), text_columns, reports["05"])
-            height, age = mascaras(original)
-            keep = ~(height | age)
-            clean = original.loc[keep]
             if clean.empty:
                 continue
             compare_chunk(clean, references["06"].get_chunk(len(clean)), text_columns, reports["06"])
-            history = chunk.loc[keep, list(support)].rename(columns=support)
-            derived, _ = derivar(clean, history)
-            stage07 = pd.concat([clean, derived], axis=1)
-            if len(derived.columns) != 108 or set(stage07) != set(manifest.feature):
+            if set(stage07) != set(manifest.feature):
                 raise ValueError("Stage 07 differs from the frozen manifest")
             compare_chunk(stage07, references["07"].get_chunk(len(clean)), text_columns, reports["07"])
-            stage08 = stage07[COLUMNAS_DATASET]
+            stage08 = seleccionar_dataset(stage07, dtypes)
             compare_chunk(stage08, references["08"].get_chunk(len(clean)), text_columns, reports["08"])
         for stage, reader in references.items():
             if not next(reader, pd.DataFrame()).empty:

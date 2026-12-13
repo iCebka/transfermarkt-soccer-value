@@ -2,6 +2,8 @@
 
 import argparse
 import csv
+import hashlib
+import json
 import os
 import tempfile
 from bisect import bisect_left, insort
@@ -77,7 +79,7 @@ GOLD = {
 }
 
 
-def read_gold(spark, table, gold_dir, connection):
+def read_gold(spark, table, gold_dir, connection, snapshot_ms):
     if gold_dir:
         path = gold_dir / f"{table}.csv"
         with path.open(encoding="utf-8-sig", newline="") as file:
@@ -85,7 +87,8 @@ def read_gold(spark, table, gold_dir, connection):
         source = spark.read.schema(T.StructType([T.StructField(name, T.StringType()) for name in names]))
         frame = source.options(header=True, escape='"', multiLine=True, mode="FAILFAST").csv(path.resolve().as_posix())
     else:
-        frame = spark.read.format("net.snowflake.spark.snowflake").options(**connection).option("dbtable", table).load()
+        query = f"SELECT * FROM {table} AT (TIMESTAMP => TO_TIMESTAMP_TZ({snapshot_ms}, 3))"
+        frame = spark.read.format("net.snowflake.spark.snowflake").options(**connection).option("query", query).load()
     return frame.select(*(F.col(name).cast(kind).alias(name) for name, kind in GOLD[table].items()))
 
 
@@ -440,8 +443,8 @@ def check_count(frame, expected, label):
     return frame
 
 
-def build(spark, gold_dir, connection):
-    tables = {name: read_gold(spark, name, gold_dir, connection) for name in GOLD}
+def build(spark, gold_dir, connection, snapshot_ms=None):
+    tables = {name: read_gold(spark, name, gold_dir, connection, snapshot_ms) for name in GOLD}
     values = tables["fact_player_valuation"].withColumn("_LAST_VALUATION", F.max("VALUATION_DATE").over(
         Window.partitionBy("PLAYER_ID"))).persist(StorageLevel.DISK_ONLY)
     summary = values.agg(
@@ -507,7 +510,7 @@ def build(spark, gold_dir, connection):
         "CLUB_CUBIERTO_DIM": F.coalesce(F.col("CLUB_CUBIERTO_DIM"), F.lit(0)),
     })
     check_count(result.select(*KEY).distinct(), summary.eligible, "05 unique player/date keys")
-    return target, result
+    return target, result, summary.cutoff
 
 
 def export(frame, path, projection=None):
@@ -560,6 +563,24 @@ def export_dictionary(frame, catalog, path, projection):
         staging.replace(destination)
 
 
+def sha256(path):
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def origen_gold(spark, gold_dir, connection):
+    if gold_dir:
+        return None, {"tipo": "csv", "tablas": {table: sha256(gold_dir / f"{table}.csv") for table in GOLD}}
+    query = "SELECT DATE_PART(epoch_millisecond, CURRENT_TIMESTAMP()) AS SNAPSHOT_MS"
+    row = spark.read.format("net.snowflake.spark.snowflake").options(**connection).option("query", query).load().first()
+    snapshot_ms = int(row["SNAPSHOT_MS"])
+    schema = f'{connection["sfDatabase"]}.{connection["sfSchema"]}'
+    return snapshot_ms, {
+        "tipo": "snowflake", "timestamp_utc_ms": snapshot_ms,
+        "tablas": [f"{schema}.{table.upper()}" for table in GOLD],
+    }
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--gold-dir", type=Path, help="Read the Gold inputs from exported CSVs")
@@ -583,18 +604,24 @@ def main():
              .config("spark.sql.maxPlanStringLength", "20000").getOrCreate())
     spark.sparkContext.setLogLevel("WARN")
     try:
-        target, base = build(spark, args.gold_dir, connection)
+        snapshot_ms, gold = origen_gold(spark, args.gold_dir, connection)
+        target, base, cutoff = build(spark, args.gold_dir, connection, snapshot_ms)
         if len(base.columns) != len(catalog) or set(base.columns) != set(catalog) or list(catalog)[:14] != STAGE_04:
             raise ValueError(f"OBT columns differ from the published catalog: {base.columns}")
         base = base.select(*catalog)
         export_dictionary(base, catalog, args.output_dir / "05_diccionario_columnas.csv",
                           (args.output_dir / "05_diccionario_columnas_pset3.csv", legacy_width))
         export(target, args.output_dir / "04_dataset_objetivo.csv")
-        export(base, args.output_dir / "05_dataset_base.csv",
+        obt = args.output_dir / "05_dataset_base.csv"
+        export(base, obt,
                (args.output_dir / "05_dataset_base_pset3.csv", legacy_width))
         if connection:
             base.write.format("net.snowflake.spark.snowflake").options(**connection).option(
                 "dbtable", "OBT_PLAYER_VALUATION").option("usestagingtable", "on").mode("overwrite").save()
+        manifest = {
+            "corte_datos": cutoff.isoformat(), "sha256_obt": sha256(obt), "gold": gold,
+        }
+        (args.output_dir / "05_linaje_obt.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     finally:
         spark.stop()
 
