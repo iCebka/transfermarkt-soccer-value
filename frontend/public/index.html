@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141c18">
+  <title>Mercado XI | Análisis de fichajes</title>
+  <link rel="stylesheet" href="/estilos.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#catalogo">Saltar al catálogo</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="/" aria-label="Mercado XI, inicio"><span class="crest" aria-hidden="true">XI</span> Mercado<span class="brand-xi">XI</span></a>
+      <nav aria-label="Principal">
+        <a href="#catalogo">Jugadores</a>
+        <a href="#plantilla">Mi selección <span class="nav-count" id="nav-count">0</span></a>
+      </nav>
+      <span id="modelo" class="status" role="status">Consultando modelo</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="titulo">
+      <div class="hero-copy">
+        <h1 id="titulo">Análisis de<br>fichajes</h1>
+        <p>Compara el riesgo de que el valor de mercado de un jugador caiga al menos un 30 % en 12 meses (±90 días).</p>
+        <a href="#catalogo" class="primary">Ver jugadores</a>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Mesa de análisis">
+      <section id="catalogo" class="catalogo" aria-labelledby="titulo-catalogo">
+        <div class="section-head">
+          <div>
+            <h2 id="titulo-catalogo">Jugadores</h2>
+            <p>Valoraciones de 2024 con nombres ficticios.</p>
+          </div>
+          <label class="buscar">
+            <span aria-hidden="true" class="search-mark"></span>
+            <span class="sr-only">Buscar jugador</span>
+            <input id="buscar" type="search" placeholder="Buscar">
+          </label>
+        </div>
+        <div class="catalog-tools">
+          <span id="catalog-count" role="status">Cargando catálogo…</span>
+          <label for="orden">Ordenar fichas</label>
+          <select id="orden">
+            <option value="catalogo">Orden del catálogo</option>
+            <option value="valor">Mayor valor</option>
+            <option value="nombre">Nombre</option>
+          </select>
+        </div>
+        <div class="cards" id="jugadores"></div>
+      </section>
+
+      <aside class="seleccion" id="plantilla" aria-labelledby="titulo-seleccion">
+        <div class="seleccion-title">
+          <h2 id="titulo-seleccion">Mi selección</h2>
+          <span class="seleccion-count" id="seleccion-count">0</span>
+        </div>
+        <p id="seleccion-vacia">Pulsa el + de una ficha para añadirla al lote.</p>
+        <ul id="lista-seleccion" class="seleccion-lista"></ul>
+        <label for="predefinida">Selecciones de ejemplo</label>
+        <select id="predefinida" disabled>
+          <option value="">Elegir un grupo</option>
+        </select>
+        <button type="button" class="primary" id="predecir-lote" disabled>Evaluar selección</button>
+        <button type="button" class="quiet" id="limpiar" hidden>Vaciar selección</button>
+        <p id="estado-lote" class="feedback" role="status"></p>
+      </aside>
+
+      <section class="resultados" id="resultados" aria-labelledby="titulo-resultados" hidden>
+        <h2 id="titulo-resultados" tabindex="-1">Resultados del último lote</h2>
+        <p id="resumen-lote"></p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Resultados por jugador">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Jugador</th>
+                <th scope="col">Probabilidad de depreciación</th>
+                <th scope="col">Puntaje económico</th>
+                <th scope="col">Decisión</th>
+                <th scope="col">ID de predicción</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-resultados"></tbody>
+          </table>
+        </div>
+        <a class="guia-enlace" href="#guia-metricas">¿Qué representan estas métricas?</a>
+      </section>
+      <section class="guia" id="guia-metricas" aria-labelledby="titulo-guia">
+        <h2 id="titulo-guia">¿Qué representan estas métricas?</h2>
+        <dl>
+          <dt>Probabilidad de depreciación</dt>
+          <dd>Probabilidad de que el valor de mercado de la ficha caiga un 30 % o más en los próximos 12 meses, con una ventana de ±90 días.</dd>
+          <dt>Puntaje económico</dt>
+          <dd>Probabilidad × valor de mercado de la ficha. Con un riesgo del 25 % y un valor de 100 M€, el puntaje es de 25 M€. El lote se ordena de mayor a menor puntaje.</dd>
+          <dt>Decisión</dt>
+          <dd><strong>Priorizar revisión</strong> indica que el puntaje alcanza el umbral de revisión del modelo. <strong>Mantener seguimiento</strong> indica que queda por debajo. Si se activa la regla de respaldo, la recomendación se basa en la edad o la caída de minutos y ambos valores aparecen como «—». El equipo de fichajes decide si avanza.</dd>
+          <dt>ID de predicción</dt>
+          <dd>Identifica la fila guardada en el registro. Puedes buscarla en la vista <strong>Servicio</strong> de Streamlit.</dd>
+        </dl>
+        <p><strong>Riesgo y valor</strong> reúne tres fichas para comparar probabilidad y puntaje. <strong>Todos los jugadores</strong> carga las doce valoraciones. Elegir un grupo reemplaza la selección actual. <strong>Evaluar selección</strong> envía ese lote a la API.</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="wrap footer">Mercado XI · PSet-4</footer>
+
+  <dialog id="ficha" aria-labelledby="nombre-ficha">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="nombre-ficha"></h2>
+        <form method="dialog"><button class="close" aria-label="Cerrar ficha">×</button></form>
+      </div>
+      <div id="datos-ficha"></div>
+      <div class="dialog-actions">
+        <button type="button" id="predecir-uno" class="primary">Solicitar predicción</button>
+        <button type="button" id="seleccionar-ficha" class="secondary" aria-pressed="false">Añadir a selección</button>
+      </div>
+      <p id="estado-ficha" class="feedback" role="status"></p>
+      <div id="resultado-ficha" aria-live="polite"></div>
+      <a class="guia-enlace" id="guia-desde-ficha" href="#guia-metricas">¿Qué representan estas métricas?</a>
+    </div>
+  </dialog>
+
+  <template id="tarjeta">
+    <article class="player">
+      <div class="player-banner">
+        <div class="pitch" aria-hidden="true"></div>
+        <div class="monograma" aria-hidden="true"></div>
+        <button type="button" class="pick" aria-pressed="false"><span aria-hidden="true">+</span></button>
+      </div>
+      <div class="player-info">
+        <h3></h3>
+        <span class="valuation"></span>
+        <p class="player-meta"></p>
+        <button type="button" class="open">Abrir ficha</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

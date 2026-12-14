@@ -110,3 +110,15 @@ Kestra completó la ejecución `62MWDJNA8d2cP1lBEzbcS7` con el `.env` local. Sno
 **Justificación.** Así las predicciones que se envían durante una sesión se pueden consultar con su versión, decisión y latencia. Las ejecuciones de Kestra permanecen disponibles para el trabajo por lotes.
 
 Restauramos el snapshot del PSet-3 y verificamos que la API cargara `champion` v1, con `run_id` `f988a574d9204765bbd1e7432ac5810f`. Kestra mostró cinco flujos y cero ejecuciones. En un SQLite temporal, la ficha del README devolvió HTTP 200 y apareció en Streamlit. Otra ficha con la marca de replay quedó fuera de la vista de servicio.
+
+## Catálogo para la demo
+
+**Observación.** Los dos ejemplos originales de la API recomiendan priorizar la revisión. La demo también debe mostrar fichas en seguimiento y cómo cambia el orden al considerar el valor de mercado.
+
+**Decisión.** Usamos doce valoraciones de 2024 del dataset congelado. El catálogo asigna nombres e IDs ficticios y conserva las variables de cada valoración. La interfaz pide los resultados a la API y la marca `demo-catalogo-v1` queda registrada en las predicciones.
+
+**Justificación.** Con el champion v1, Mateo Soler obtuvo 71,2 % de riesgo y un puntaje de 1.068.544 €. Nicolás Ferreyra obtuvo 24,8 % y 24.796.884 €, lo que lo coloca primero. Tomás Salvat quedó en seguimiento con 23,4 % y 164.048 €. Esas tres fichas forman la selección **Riesgo y valor**.
+
+Para regenerar el JSON, ejecuta `python frontend/preparar_catalogo.py --dataset ruta/08_dataset_modelo.csv` con el registro de referencia disponible en el puerto 5001. El script verifica el hash del dataset, puntúa las fichas con el champion de referencia y guarda sus entradas. [Artefactos congelados](../docs/reproducibilidad.md#obtener-los-artefactos-congelados)
+
+En Chromium verificamos la vista móvil y de escritorio, la búsqueda sin tildes y las predicciones desde la ficha y la selección. La prueba dejó 16 registros en un SQLite temporal. El lote de doce fichas devolvió ocho para revisión y cuatro para seguimiento.

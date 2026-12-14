@@ -1,4 +1,13 @@
 services:
+  frontend:
+    profiles: [frontend]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
   kestra:
     environment:
       JAVA_OPTS: "${PSET4_KESTRA_JAVA_OPTS:--Xmx1536m}"

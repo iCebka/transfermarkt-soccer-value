@@ -37,20 +37,22 @@ def ejecutar(args, backend):
         "-f", "docker-compose.yml", "-f", "config/compose.servicio.yml",
     ]
     env = {**os.environ, "AUDIT_BACKEND": backend, "MLFLOW_WORKERS": os.getenv("MLFLOW_WORKERS", "1")}
+    puertos = {**PUERTOS, "frontend": 8080}
 
     def docker(*orden, **kwargs):
         return comando("docker", "compose", *opciones, *orden, env=env, **kwargs)
 
     def url(servicio):
-        puerto = docker("port", servicio, str(PUERTOS[servicio]), stdout=subprocess.PIPE).stdout.strip()
+        puerto = docker("port", servicio, str(puertos[servicio]), stdout=subprocess.PIPE).stdout.strip()
         return f"http://{puerto}"
 
     if args.detener:
-        docker("stop")
+        docker("--profile", "frontend", "stop")
         return
 
+    servicios = (*SERVICIOS, "frontend") if args.frontend else SERVICIOS
     if not args.sin_build:
-        docker("build", *SERVICIOS)
+        docker("build", *servicios)
     docker("create", "--no-build", "--no-recreate", "mlflow")
     restaurar_si_falta(opciones, env, "mlflow", ESTADO / "release", args.snapshot_mlflow)
     docker("up", "-d", "--no-build", "--wait", "--wait-timeout", "300", "kestra", "mlflow", "tablero")
@@ -65,8 +67,12 @@ def ejecutar(args, backend):
     modelo = esperar_http(urls["api"] + "/modelo", 180).json()
     if modelo["respaldo"]:
         raise RuntimeError(f"La API arrancó en respaldo. Motivo: {modelo['motivo']}")
+    if args.frontend:
+        docker("up", "-d", "--no-build", "--no-deps", "frontend")
+        urls["frontend"] = url("frontend")
+        esperar_http(urls["frontend"] + "/api/modelo", 60)
     print(f"Champion v{modelo['version']} ({modelo['run_id']}) · Auditoría {backend}")
-    for servicio in SERVICIOS:
+    for servicio in servicios:
         print(f"{servicio}: {urls[servicio]}{'/docs' if servicio == 'api' else ''}")
 
 
@@ -75,6 +81,7 @@ def main():
     parser.add_argument("--env-file", type=Path, default=RAIZ / ".env")
     parser.add_argument("--snapshot-mlflow", type=Path, help="Archivo de la release con su .sha256")
     parser.add_argument("--sin-build", action="store_true", help="Reutiliza las imágenes ya construidas")
+    parser.add_argument("--frontend", action="store_true", help="Arranca también la interfaz de fichajes")
     parser.add_argument("--detener", action="store_true", help="Detiene el servicio y conserva sus volúmenes")
     args = parser.parse_args()
     args.env_file = args.env_file.resolve()

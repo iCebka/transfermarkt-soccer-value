@@ -85,3 +85,15 @@ Con el champion v1, la ficha del ejemplo devuelve HTTP 200 y estos campos, entre
 La respuesta también incluye `id_prediccion`. En Streamlit, pulsa **Actualizar** en **Servicio** para ver la fila por su ID. **Campañas por lotes** muestra los cierres que ya haya procesado el monitor de Kestra. El desempeño se calcula cuando están disponibles las etiquetas. [Qué mide cada vista](docs/06_monitoreo.md)
 
 Para detener los contenedores conservando el registro y la auditoría local, ejecuta `python scripts/levantar_servicio.py --detener`.
+
+### Demo con interfaz web
+
+```bash
+python scripts/levantar_servicio.py --frontend
+```
+
+Abre [Mercado XI en 127.0.0.1:3000](http://127.0.0.1:3000). En **Jugadores**, abre una ficha y pulsa **Solicitar predicción**. Para comparar varios jugadores, añádelos a **Mi selección** o carga **Riesgo y valor**, luego pulsa **Evaluar selección**. El resultado del lote se ordena por puntaje económico y cada fila incluye el ID para localizarla en Streamlit.
+
+La nota **¿Qué representan estas métricas?** explica las cifras, las decisiones y las selecciones de ejemplo. Puedes abrirla desde la ficha individual o desde el resultado del lote.
+
+El [catálogo incluido](frontend/public/catalogo.json) contiene doce valoraciones históricas de 2024 con nombres e IDs ficticios. Se sirve como archivo estático. La API calcula y registra las predicciones cuando se solicitan, según el backend de auditoría del servicio. `FRONTEND_PORT` cambia el puerto local. [Selección y verificación de las fichas](development-notes/10_integracion_obt.md#catálogo-para-la-demo)
